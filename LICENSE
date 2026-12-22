@@ -1,5 +1,5 @@
 Copyright (c) 2026 Sierra Originals. All rights reserved.
 
-Original SkyTune source is available to read and build for personal use. Redistribution or reuse in another product requires written permission from Sierra Originals. This is not an open-source licence.
+The original SkyTune source is available to read and build for personal use. Redistribution or reuse in another product requires written permission from Sierra Originals. This is not an open-source licence.
 
-Third-party components retain their own licences and notices. In particular, Intel PresentMon is distributed unchanged under its MIT licence; see source/vendor/presentmon/LICENSE.txt. Optional OptiScaler NR is downloaded separately from its upstream release and retains its upstream GPL and component notices. This notice does not restrict rights granted by third-party licences.
+Third-party components retain their own licences and notices. In particular, Intel PresentMon is distributed unchanged under its MIT licence; see source/vendor/presentmon/LICENSE.txt. This notice does not restrict rights granted by third-party licences.
