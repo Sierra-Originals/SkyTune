@@ -220,6 +220,27 @@ class GamesTests(unittest.TestCase):
         (self.exe.parent / 'dxgi.dll').unlink(); (self.exe.parent / 'vulkan-1.dll').write_bytes(b'fixture')
         self.assertEqual(self.engine.game_readiness(self.game['id'])['items'][0]['api'], 'Vulkan')
 
+    def test_workflow_asks_for_a_baseline_before_a_change(self):
+        first = self.engine.game_workflow(self.game['id'])
+        self.assertEqual((first['stage'], first['index']), ('Baseline', 0))
+        self.assertEqual([step['current'] for step in first['steps']], [True, False, False, False])
+        self.assertIn('baseline', first['next'].lower())
+
+    def test_workflow_advances_with_saved_tests_and_a_comparison(self):
+        one = self.engine.game_workflow(self.game['id'])
+        self.assertEqual(one['index'], 0)
+        runs = [{'id': 'a'}, {'id': 'b'}]
+        with patch.object(self.engine.games, 'benchmarks', return_value={'items': runs}):
+            self.assertEqual(self.engine.game_workflow(self.game['id'])['index'], 1)
+            chosen = self.engine.game_workflow(self.game['id'], 'a', 'b')
+        self.assertEqual((chosen['stage'], chosen['index']), ('Repeat to confirm', 3))
+        self.assertEqual([step['done'] for step in chosen['steps']], [True, True, True, False])
+
+    def test_workflow_asks_for_two_different_tests_before_confirming(self):
+        with patch.object(self.engine.games, 'benchmarks', return_value={'items': [{'id': 'a'}, {'id': 'a'}]}):
+            row = self.engine.game_workflow(self.game['id'], 'a', 'a')
+        self.assertEqual((row['stage'], row['index']), ('Changed one option', 1))
+
     def test_steam_parser_rejects_unbalanced_input(self):
         with self.assertRaises(ValueError): vdf('"AppState" { "name" "Game"')
 

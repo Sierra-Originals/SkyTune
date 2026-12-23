@@ -11,10 +11,10 @@ const commands = ['savedDrafts', 'saveDraft', 'resumeDraft', 'discardDraft', 'sc
   'simulatorLibrary', 'updateSimulator', 'removeSimulator', 'openSimulatorFolder', 'preflight', 'savePreflight',
   'preflightTask', 'finishPreflight', 'finishSetup', 'sessionHistory', 'exportSessionHistory',
   'openCreatorChannel', 'displayControls', 'reviewDisplay',
-  'advancedControls', 'reviewAdvanced', 'aiSettings', 'saveAiSettings', 'removeAiKey', 'finishTour', 'openAppGithub', 'appUpdateStatus', 'checkAppUpdates', 'openAppRelease'];
+  'advancedControls', 'reviewAdvanced', 'aiSettings', 'saveAiSettings', 'removeAiKey', 'finishTour', 'openAppGithub', 'appUpdateStatus', 'checkAppUpdates', 'appUpdatePlan', 'appUpdateDownload', 'appUpdateDownloadState', 'appUpdateInstall', 'openAppRelease', 'openAppReleasePage'];
 commands.push('gameLibrary', 'discoverGames', 'addGame', 'updateGame', 'removeGame', 'launchGame', 'openGameFolder',
   'gameBenchmarks', 'startGameCapture', 'saveGameBenchmark', 'compareGameBenchmarks', 'exportGameComparison', 'findGameBottleneck', 'exportGameBottleneck',
-  'scanGameNvidia', 'reviewGameNvidia', 'applyGameNvidia');
+  'scanGameNvidia', 'reviewGameNvidia', 'applyGameNvidia', 'gameReadiness', 'gameWorkflow');
 const api = Object.fromEntries(commands.map(name => [name,
   (...args) => ipcRenderer.invoke(`skytune:${name}`, ...args),
  ]));

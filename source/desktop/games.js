@@ -35,6 +35,7 @@ async function showGames() {
   if (!currentGame()) gameDesk.selected = gameDesk.items[0]?.id || '';
   renderGameList();
   await renderGameDetail();
+  if (typeof showHomeWorkflow === 'function') await showHomeWorkflow();
 }
 
 function renderGameList() {

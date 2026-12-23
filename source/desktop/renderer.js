@@ -1005,9 +1005,63 @@ async function showTools() {
   el('tools-checked').textContent = 'Checked ' + new Date().toLocaleTimeString(undefined, {hour:'2-digit',minute:'2-digit'}) + ' · read-only checks';
 }
 
+const SEASONAL = {
+  start: new Date(2026, 11, 1), end: new Date(2026, 11, 31, 23, 59, 59),
+};
+function christmasSeason(now = new Date()) {
+  return now >= SEASONAL.start && now <= SEASONAL.end;
+}
+function applySeason(now = new Date()) {
+  const stored = (() => { try { return localStorage.getItem('skytune-season') || 'auto'; } catch { return 'auto'; } })();
+  const on = stored === 'christmas' || (stored === 'auto' && christmasSeason(now));
+  document.documentElement.dataset.season = on ? 'christmas' : '';
+  let layer = document.querySelector('.snow-layer');
+  if (!on) { layer?.remove(); return on; }
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'snow-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 26; index += 1) {
+      const flake = document.createElement('span');
+      flake.textContent = index % 4 === 0 ? '❄' : '•';
+      flake.style.left = `${(index * 3.9 + (index % 5) * 2.7) % 100}%`;
+      flake.style.animationDuration = `${9 + (index % 7) * 1.6}s`;
+      flake.style.animationDelay = `${-(index * 0.9)}s`;
+      flake.style.fontSize = `${8 + (index % 5) * 3}px`;
+      layer.append(flake);
+    }
+    document.body.append(layer);
+  }
+  return on;
+}
+function setSeasonChoice(choice) {
+  try { localStorage.setItem('skytune-season', choice); } catch { /* A locked-down profile keeps the automatic season. */ }
+  applySeason();
+  const on = document.documentElement.dataset.season === 'christmas';
+  const status = document.getElementById('season-status');
+  if (status) status.textContent = on ? 'Christmas look is on.' : 'Christmas look is off.';
+  const mode = on ? 'christmas' : 'off';
+  for (const button of document.querySelectorAll('[data-season-choice]')) {
+    const active = button.dataset.seasonChoice === mode;
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('primary', active);
+  }
+}
+for (const button of document.querySelectorAll('[data-season-choice]')) {
+  button.onclick = () => setSeasonChoice(button.dataset.seasonChoice);
+}
+applySeason();
+for (const button of document.querySelectorAll('[data-season-choice]')) {
+  const active = button.dataset.seasonChoice === (document.documentElement.dataset.season === 'christmas' ? 'christmas' : 'off');
+  button.setAttribute('aria-pressed', String(active));
+  button.classList.toggle('primary', active);
+}
+
 function showPage(page) {
   state.page = page;
   message('');
+  const seasonStatus = document.getElementById('season-status');
+  if (seasonStatus) seasonStatus.textContent = document.documentElement.dataset.season === 'christmas' ? 'Christmas look is on.' : 'Christmas look is off.';
   for (const name of ['home', 'games', 'library', 'preflight', 'optimiser', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
@@ -1781,6 +1835,50 @@ window.addEventListener('keydown', (event) => {
     openQuickJump();
   }
 });
+
+const SHORTCUTS = [
+  ['Ctrl + K', 'Quick jump to any page', () => openQuickJump()],
+  ['Ctrl + /', 'Show this list', () => openShortcuts()],
+  ['Ctrl + Shift + G', 'Game Library', () => navigate('games')],
+  ['Ctrl + Shift + O', 'MSFS Optimiser', () => navigate('optimiser')],
+  ['Ctrl + Shift + T', 'Tools & Help', () => navigate('tools')],
+  ['Esc', 'Close the open panel', null],
+];
+function renderShortcuts() {
+  el('shortcuts-list').replaceChildren(...SHORTCUTS.map(([keys, label]) => {
+    const row = document.createElement('li');
+    const key = document.createElement('kbd'); key.textContent = keys;
+    const text = document.createElement('span'); text.textContent = label;
+    row.append(key, text); return row;
+  }));
+}
+function openShortcuts() { renderShortcuts(); if (!el('shortcuts-dialog').open) el('shortcuts-dialog').showModal(); }
+el('shortcuts-open').onclick = openShortcuts;
+el('shortcuts-close').onclick = () => el('shortcuts-dialog').close();
+el('shortcuts-dialog').onclick = (event) => { if (event.target === el('shortcuts-dialog')) el('shortcuts-dialog').close(); };
+window.addEventListener('keydown', (event) => {
+  const mod = event.ctrlKey || event.metaKey;
+  if (mod && !event.shiftKey && !event.altKey && event.key === '/') { event.preventDefault(); openShortcuts(); return; }
+  if (mod && event.shiftKey && !event.altKey) {
+    const key = event.key.toLowerCase();
+    const page = key === 'g' ? 'games' : key === 'o' ? 'optimiser' : key === 't' ? 'tools' : '';
+    if (page) { event.preventDefault(); navigate(page); }
+  }
+});
+
+async function showHomeWorkflow() {
+  const game = gameDesk.items.find(row => row.id === gameDesk.selected) || gameDesk.items[0];
+  const note = el('home-workflow-game');
+  if (!game) { note.textContent = 'Choose a game in Game Library to follow its own measure, change and compare loop.'; return; }
+  const result = await api.gameWorkflow(game.id, el('game-before')?.value || null, el('game-after')?.value || null);
+  note.textContent = `${game.name} · ${result.stage}`;
+  result.steps.forEach((step, index) => {
+    const button = el('home-workflow-' + index);
+    if (button) button.classList.toggle('current', step.current);
+  });
+  const card = el('home-workflow-' + Math.min(result.index, 2));
+  if (card) card.querySelector('small').textContent = result.next;
+}
 el('export-support').onclick = () => perform(async () => {
   const result = await api.exportSupport(state.selected);
   if (!result.cancelled) message('Support report saved. You can review it before sharing.');
@@ -2152,12 +2250,52 @@ function renderAppUpdate(result) {
   el('app-update-message').textContent = result.message;
   const checked = result.checked_at ? new Date(result.checked_at).toLocaleString() : '';
   el('app-update-detail').textContent = `Installed: ${result.installed_version}` + (result.latest_version ? ` · Published: ${result.latest_version}` : '') + (checked ? ` · Last check: ${checked}` : '');
+  const install = el('app-update-install');
+  if (install) {
+    const offered = result.status === 'available' && !!result.installer_url;
+    install.hidden = !offered;
+    install.textContent = offered ? `Install ${result.latest_version}` : 'Install update';
+  }
+}
+let updateDownloadTimer = 0;
+function updateProgress(state) {
+  const bar = el('app-update-progress');
+  if (!bar) return;
+  if (state.state === 'idle') { bar.hidden = true; return; }
+  bar.hidden = false;
+  if (state.state === 'downloading') {
+    const total = state.total ? ` of ${(state.total / 1048576).toFixed(1)} MB` : '';
+    bar.textContent = `Downloading SkyTuneSetup.exe · ${(state.received / 1048576).toFixed(1)} MB${total}`;
+  } else if (state.state === 'ready') bar.textContent = 'Download ready. Installing closes SkyTune and reopens it in the new version.';
+  else bar.textContent = state.message || 'The update download did not finish.';
+}
+async function downloadUpdate() {
+  el('app-update-install').disabled = true;
+  const timer = setInterval(async () => {
+    try { updateProgress(await api.appUpdateDownloadState()); } catch { /* progress is best effort */ }
+  }, 700);
+  try {
+    updateProgress({ state: 'downloading', received: 0, total: 0 });
+    await api.appUpdateDownload();
+    updateProgress(await api.appUpdateDownloadState());
+  } finally { clearInterval(timer); el('app-update-install').disabled = false; }
+}
+async function installUpdate() {
+  const plan = await api.appUpdatePlan();
+  if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
+  const agreed = window.confirm(`${plan.steps.join('\n\n')}\n\n${plan.note}`);
+  if (!agreed) return;
+  await downloadUpdate();
+  await api.appUpdateInstall();
+  message('SkyTune is installing the update. The app closes and reopens when it is done.');
 }
 async function checkAppUpdate() {
   el('app-update-message').textContent = 'Checking the published SkyTune release…';
   renderAppUpdate(await api.checkAppUpdates());
 }
 el('app-update-check').onclick = () => perform(checkAppUpdate, 'Checking for app updates…');
+el('app-update-install').onclick = () => perform(installUpdate, 'Preparing your SkyTune update…');
+el('app-update-github').onclick = () => perform(() => api.openAppReleasePage());
 el('app-update-open').onclick = () => perform(() => api.openAppRelease());
 
 function aiDefaults() {

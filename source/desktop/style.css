@@ -1166,3 +1166,42 @@ summary { cursor: pointer; }
 .update-experience {margin-top:20px;}.update-experience progress {width:100%;accent-color:#86dfce;}.update-recovery {padding:18px 22px;border:1px solid #365064;border-radius:12px;margin:18px 0;}.update-recovery h3 {margin-top:0;}.update-recovery li {margin:10px 0;line-height:1.6;color:#a8bfd1;}
 .welcome-settings {flex-wrap:wrap;gap:12px;}
 @media(max-width:900px) {.game-workflow {grid-template-columns:1fr;gap:10px;}.games-tour-banner {align-items:flex-start;flex-direction:column;}.game-pane-tabs button {padding:10px;font-size:.8rem;}#product-tour {padding:22px;}}
+
+/* Brand mark and wordmark */
+.brand-text { min-width: 0; }
+.brand strong { display: block; line-height: 1.05; }
+.brand-v { color: var(--accent); }
+.brand img { background: transparent; }
+
+/* Per-game loop card */
+.home-workflow .flight-note { margin: 0 0 12px; }
+.workflow-card.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(125, 227, 204, 0.35); }
+.workflow-card.current > span { color: var(--accent-bright); }
+
+/* Keyboard shortcuts */
+.shortcut-list { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 8px; }
+.shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.shortcut-list kbd { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+.shortcut-list span { color: var(--muted); text-align: right; }
+
+/* Seasonal skin: December snowfall, a garland in the sidebar and a festive accent.
+   It only recolours the interface and never touches game or simulator files. */
+:root { --season-snow: 1; --season-accent: #ff5c5c; --season-green: #37c47a; }
+:root[data-season="christmas"] { --season-accent: #ff6b6b; --season-green: #3ddc84; }
+.snow-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; opacity: .85; }
+.snow-layer span { position: absolute; top: -8vh; display: block; color: #ffffff; font-size: 12px; line-height: 1; opacity: .55; animation: snow-fall linear infinite; }
+@keyframes snow-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  100% { transform: translate3d(18px, 110vh, 0) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) { .snow-layer { display: none; } }
+:root[data-season="christmas"] .sidebar { background-image: linear-gradient(180deg, #10231f, #0b1220 62%); }
+:root[data-season="christmas"] .brand::after {
+  content: "❄"; margin-left: auto; font-size: 14px; color: var(--season-accent); opacity: .85;
+}
+:root[data-season="christmas"] .nav.current { box-shadow: inset 2px 0 0 var(--season-accent); }
+:root[data-season="christmas"] .button.primary { background: linear-gradient(115deg, #ff6b6b, #ffa24a); border-color: #ff8a6b; }
+:root[data-season="christmas"] .eyebrow { color: #ffd166; }
+:root[data-season="christmas"] .home-hero { border-color: rgba(255, 107, 107, .55); }
+:root[data-season="christmas"] .panel { border-color: #2f4250; }
+:root[data-season="christmas"] .workflow-card > span { color: #ffd166; }

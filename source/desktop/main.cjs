@@ -143,6 +143,7 @@ const commands = {
   },
   gameBenchmarks: id => request('game_benchmarks', {item_id: requireGame(id)}),
   gameReadiness: id => request('game_readiness', {item_id: id ? requireGame(id) : null}),
+  gameWorkflow: (id, first, second) => request('game_workflow', {item_id: requireGame(id), first_id: first || null, second_id: second || null}),
   findGameBottleneck: (id, run, target, limiter) => request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter}),
   async exportGameBottleneck(id, run, target, limiter) {
     const report = await request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter});
@@ -190,7 +191,12 @@ const commands = {
   openAppGithub: () => shell.openExternal('https://github.com/Sammy-Avgeek/SkyTune/releases/latest'),
   appUpdateStatus: () => request('app_update_status'),
   checkAppUpdates: () => request('app_update_check'),
+  appUpdatePlan: () => request('app_update_plan'),
+  appUpdateDownload: () => request('app_update_download'),
+  appUpdateDownloadState: () => request('app_update_download_state'),
+  appUpdateInstall: () => request('app_update_install', {launch: true}),
   openAppRelease: () => shell.openExternal('https://flightsim.to/addon/117307/sky-tune'),
+  openAppReleasePage: () => shell.openExternal('https://github.com/Sierra-Originals/SkyTune/releases/latest'),
   displayControls: (file, scope = 'pc') => request('display_controls', {path: requirePath(file), scope}),
   async reviewDisplay(file, values, scope = 'pc') {
     settingsReview = null;

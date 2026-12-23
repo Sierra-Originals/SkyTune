@@ -29,7 +29,7 @@ import trimline_ai_settings
 from trimline_app_updates import AppUpdates
 from trimline_drafts import SettingsDrafts, draft_key, clean_values
 from trimline_games import (GameLibrary, clean_text as game_text, running as game_running, game_process_id,
-                            performance_insights, readiness_checks)
+                            performance_insights, readiness_checks, workflow)
 from trimline_nvidia import DriverSession
 from trimline_bottleneck import analyze as analyze_bottleneck, report as bottleneck_report
 
@@ -184,6 +184,11 @@ class TrimlineEngine:
             counts[row['state']] += 1
         return {'items': results, 'counts': counts,
                 'note': 'Readiness uses the library and the files in each game folder. It does not install, launch or change anything.'}
+
+    def game_workflow(self, item_id, first_id=None, second_id=None):
+        """Say where a game is in the measure, change and compare loop."""
+        rows = self.games.benchmarks(item_id)['items']
+        return workflow(rows, first_id, second_id)
 
     def game_nvidia_apply(self, token):
         game = self.games.get(self.game_driver_id)
@@ -472,6 +477,18 @@ class TrimlineEngine:
 
     def app_update_check(self):
         return AppUpdates().check()
+
+    def app_update_plan(self):
+        return AppUpdates().update_plan()
+
+    def app_update_download(self):
+        return AppUpdates().download_update()
+
+    def app_update_download_state(self):
+        return AppUpdates().download_state()
+
+    def app_update_install(self, launch=None):
+        return AppUpdates().install_update(launch=launch)
 
     def ai_settings_save(self, provider, base_url="", model="", key=""):
         return trimline_ai_settings.save(provider, base_url, model, key)
@@ -1050,11 +1067,11 @@ def serve():
              "simulator_library", "library_add", "library_update", "library_remove", "simulator_folder",
              "preflight", "preflight_save", "preflight_task", "preflight_finish", "finish_setup", "session_history", "session_report",
              "display_controls", "display_preview",
-             "advanced_controls", "advanced_preview", "ai_settings", "ai_settings_save", "ai_key_remove", "app_update_status", "app_update_check", "finish_tour",
+             "advanced_controls", "advanced_preview", "ai_settings", "ai_settings_save", "ai_key_remove", "app_update_status", "app_update_check", "app_update_plan", "app_update_download", "app_update_download_state", "app_update_install", "finish_tour",
              "drafts", "draft_save", "draft_resume", "draft_clear",
              "game_library", "game_discover", "game_steam_folder", "game_add", "game_update", "game_remove", "game_target",
              "game_benchmarks", "game_capture_start", "game_benchmark_save", "game_compare", "game_report", "game_bottleneck",
-             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply", "game_readiness")
+             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply", "game_readiness", "game_workflow")
     commands = {name: getattr(engine, name) for name in names}
     for line in sys.stdin:
         request_id = None

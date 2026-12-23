@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Redrew the SkyTune logo: the wing, the teal arc and its node on a deeper navy tile, exported at every Windows icon size. The app mark is now 1024 px and the wordmark uses the teal "Tune".
+- Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.
+- The Home measure-change-compare card now follows the selected game's own loop and shows its next step instead of fixed copy.
+- Added a Christmas look for December: snowfall, a garland in the sidebar and a festive accent, with on/off buttons in Settings. It only changes the interface.
+- Updates can now be installed from inside SkyTune: check for updates, download the published SkyTuneSetup.exe from GitHub, then let it install into the same folder and reopen the app. One download from GitHub or Flightsim.to is enough from now on. Copies that were not installed by SkyTune Setup, or installs with a mismatched version, are still sent to the release page instead of being overwritten.
+
 - Added a per-game readiness check on the Overview tab: it reads the game folder, saved tests and library state and says whether the game is ready to test, needs attention or is unavailable, with the detail behind each check. It never installs, launches or changes anything.
 - Added `game_readiness` to Trimline Engine and the desktop `gameReadiness` command, with tests for missing executables, saved baselines and graphics-API hints read from the game folder.
 

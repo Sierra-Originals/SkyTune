@@ -395,6 +395,30 @@ class GameLibrary:
 
 READINESS_STATES = {'ready': 'Ready to test', 'attention': 'Needs attention', 'unavailable': 'Unavailable'}
 
+STAGES = ('Baseline', 'Changed one option', 'Compared', 'Repeat to confirm')
+
+
+def next_step(runs, first_id=None, second_id=None):
+    """Describe the next useful test in the measure-change-compare loop."""
+    if not runs:
+        return {'stage': STAGES[0], 'text': 'Record a baseline of a repeatable scene and save it.',
+                'done': False, 'index': 0}
+    if len(runs) == 1:
+        return {'stage': STAGES[1], 'text': 'Change one option in the game, then record the same scene again.',
+                'done': False, 'index': 1}
+    if not first_id or not second_id or first_id == second_id:
+        return {'stage': STAGES[1], 'text': 'Change one option in the game, then record the same scene again.',
+                'done': False, 'index': 1}
+    return {'stage': STAGES[3], 'text': 'Repeat the same change once more to confirm it holds.',
+            'done': False, 'index': 3}
+
+
+def workflow(runs, first_id=None, second_id=None):
+    step = next_step(runs, first_id, second_id)
+    return {'stage': step['stage'], 'next': step['text'], 'index': step['index'],
+            'steps': [{'name': name, 'current': index == step['index'], 'done': index < step['index']}
+                      for index, name in enumerate(STAGES)]}
+
 
 def graphics_api(folder):
     """Read a graphics API hint from the game's own folder. Nothing is launched or written."""
