@@ -13,7 +13,7 @@
 <body>
   <a class="skip-navigation" href="#main-content">Skip navigation</a>
   <aside class="sidebar">
-    <div class="brand"><img src="app.png" alt="" width="38" height="38"><div class="brand-text"><strong>Sky<span class="brand-v">Tune</span></strong><small>GAME PERFORMANCE</small></div></div>
+    <div class="brand"><img src="app.png" alt="" width="38" height="38"><div class="brand-text"><strong class="wordmark"><span class="wm-sky">Sky</span><span class="wm-tune">Tune</span></strong><small>GAME PERFORMANCE</small></div></div>
     <nav aria-label="Main navigation">
       <p class="nav-group" aria-hidden="true">Your games</p>
       <button class="nav current" id="games-nav" aria-current="page"><span aria-hidden="true">▱</span> Game Library</button>
@@ -360,7 +360,7 @@
   </main>
   <dialog id="saved-drafts-dialog" aria-labelledby="saved-drafts-title"><div class="panel-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2 id="saved-drafts-title">Saved graphics drafts</h2></div><button id="saved-drafts-close" type="button" class="button" data-task>Close</button></div><p class="flight-note">Separate PC and VR choices for the selected simulator. Loading a draft stages choices for review; applying still needs a preview.</p><p id="saved-drafts-empty" class="empty">No saved drafts for this simulator. Use Save draft in Optimiser or Advanced Tuning to continue after restarting SkyTune.</p><div id="saved-drafts-list"></div></dialog>
   <dialog id="welcome-guide" aria-labelledby="welcome-title">
-    <div class="welcome-brand"><img src="app.png" width="40" height="40" alt=""><strong>SkyTune</strong><span class="eyebrow">WELCOME ABOARD</span></div>
+    <div class="welcome-brand"><img src="app.png" width="40" height="40" alt=""><strong class="wordmark"><span class="wm-sky">Sky</span><span class="wm-tune">Tune</span></strong><span class="eyebrow">WELCOME ABOARD</span></div>
     <ol class="welcome-steps" aria-label="Setup progress"><li>01 · Your flight style</li><li>02 · Your simulator</li><li>03 · Ready to fly</li></ol>
     <div id="welcome-step-0" class="welcome-step"><h2 id="welcome-title">A smoother flight starts here.</h2><p>Choose a starting point for this PC. You can review every graphics change before saving it.</p><label>Tuning goal<select id="welcome-goal" data-task><option>Best visuals</option><option>Balanced</option><option>Smooth &amp; steady</option></select></label><label>Traffic preference<select id="welcome-traffic" data-task><option>SkyTune decides</option><option>Off</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><p class="flight-note">These preferences shape future recommendations. Your current simulator settings are kept.</p></div>
     <div id="welcome-step-1" class="welcome-step" hidden><h2>Bring your simulator on board.</h2><p>SkyTune looks for MSFS 2020 and 2024. You can also choose its UserCfg.opt file.</p><label>Simulator<select id="welcome-sim" data-task></select></label><button id="welcome-browse" type="button" class="button" data-task>Browse for settings file</button><p id="welcome-sim-note" class="flight-note"></p></div>

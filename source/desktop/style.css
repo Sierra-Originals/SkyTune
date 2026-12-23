@@ -1168,6 +1168,36 @@ summary { cursor: pointer; }
 @media(max-width:900px) {.game-workflow {grid-template-columns:1fr;gap:10px;}.games-tour-banner {align-items:flex-start;flex-direction:column;}.game-pane-tabs button {padding:10px;font-size:.8rem;}#product-tour {padding:22px;}}
 
 /* Brand mark and wordmark */
+/* Two-tone wordmark lockup: the mark beside "Sky" in ice white and "Tune" in teal,
+   set tight to the mark's cap height. Used in the sidebar, the welcome guide and the
+   product tour, so the brand reads the same in every place it appears. */
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.wordmark .wm-sky {
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+}
+.wordmark .wm-tune {
+  color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.brand .wordmark { font-size: 25px; }
+.welcome-brand .wordmark { font-size: 27px; }
+.tour-brand .wordmark { font-size: 22px; }
+.tour-brand .wordmark .wm-sky { color: #f5f3ed; }
+@media (max-width: 1050px) { .brand .wordmark { font-size: 21px; } }
+
 .brand-text { min-width: 0; }
 .brand strong { display: block; line-height: 1.05; }
 .brand-v { color: var(--accent); }
