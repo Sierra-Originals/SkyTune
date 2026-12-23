@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Redrew the SkyTune logo from scratch: an S-shaped ribbon whose upper sweep is a swept wing and whose lower sweep is the tail, over a teal horizon arc and node on a deep navy tile. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
+- Redrew the SkyTune logo as a tight S/T lettermark: the two letters set shoulder to shoulder, the T's crossbar lifting into a swept wingtip, over a teal horizon arc and node on a deep navy tile. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
 - Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.
 - The Home measure-change-compare card now follows the selected game's own loop and shows its next step instead of fixed copy.
 - Added a Christmas look for December: snowfall, a garland in the sidebar and a festive accent, with on/off buttons in Settings. It only changes the interface.
