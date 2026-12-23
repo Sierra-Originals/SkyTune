@@ -184,6 +184,42 @@ class GamesTests(unittest.TestCase):
         with patch('trimline_engine.game_running', return_value=False), patch.object(self.engine.game_driver, 'apply', return_value={'changed':1}) as apply:
             self.assertEqual(self.engine.game_nvidia_apply('token'), {'changed':1})
 
+    def test_readiness_reports_what_is_ready_without_touching_the_game(self):
+        before = self.exe.read_bytes()
+        result = self.engine.game_readiness(self.game['id'])
+        row = result['items'][0]
+        self.assertEqual((row['id'], row['name']), (self.game['id'], 'Racing Game'))
+        states = {check['id']: check['state'] for check in row['checks']}
+        self.assertEqual(states['game_files'], 'ready')
+        self.assertEqual(states['benchmarks'], 'attention')
+        self.assertTrue(row['warnings'])
+        self.assertIn('does not install, launch or change', result['note'])
+        self.assertEqual(self.exe.read_bytes(), before)
+        self.assertEqual(len(self.engine.game_readiness()['items']), 1)
+        with self.assertRaises(ValueError): self.engine.game_readiness('missing')
+
+    def test_readiness_follows_saved_tests_and_a_missing_executable(self):
+        self.sample(); self.engine.game_benchmark_save(self.game['id'], 'sample', 'Baseline', 'Track', 'High')
+        row = self.engine.game_readiness(self.game['id'])['items'][0]
+        states = {check['id']: check['state'] for check in row['checks']}
+        self.assertEqual(states['benchmarks'], 'ready')
+        self.assertIn('1 saved test', next(check['detail'] for check in row['checks'] if check['id'] == 'benchmarks'))
+        self.assertFalse(any('No saved test' in warning for warning in row['warnings']))
+        self.exe.unlink()
+        gone = self.engine.game_readiness(self.game['id'])['items'][0]
+        self.assertEqual({check['id']: check['state'] for check in gone['checks']}['game_files'], 'unavailable')
+        self.assertEqual(gone['state'], 'unavailable')
+        self.assertTrue(any('missing' in warning for warning in gone['warnings']))
+        self.assertEqual(self.engine.game_readiness()['counts']['unavailable'], 1)
+
+    def test_readiness_reads_a_graphics_api_hint_from_the_game_folder(self):
+        (self.exe.parent / 'dxgi.dll').write_bytes(b'fixture')
+        row = self.engine.game_readiness(self.game['id'])['items'][0]
+        self.assertEqual(row['api'], 'DirectX 11')
+        self.assertIn('DirectX 11', next(check['detail'] for check in row['checks'] if check['id'] == 'graphics_api'))
+        (self.exe.parent / 'dxgi.dll').unlink(); (self.exe.parent / 'vulkan-1.dll').write_bytes(b'fixture')
+        self.assertEqual(self.engine.game_readiness(self.game['id'])['items'][0]['api'], 'Vulkan')
+
     def test_steam_parser_rejects_unbalanced_input(self):
         with self.assertRaises(ValueError): vdf('"AppState" { "name" "Game"')
 

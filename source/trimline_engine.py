@@ -28,7 +28,8 @@ from trimline_advanced import describe as describe_advanced, plan as plan_advanc
 import trimline_ai_settings
 from trimline_app_updates import AppUpdates
 from trimline_drafts import SettingsDrafts, draft_key, clean_values
-from trimline_games import GameLibrary, clean_text as game_text, running as game_running, game_process_id, performance_insights
+from trimline_games import (GameLibrary, clean_text as game_text, running as game_running, game_process_id,
+                            performance_insights, readiness_checks)
 from trimline_nvidia import DriverSession
 from trimline_bottleneck import analyze as analyze_bottleneck, report as bottleneck_report
 
@@ -164,6 +165,25 @@ class TrimlineEngine:
         result = self.game_driver.preview(game['process'], self.games.root / item_id / 'driver-backups', values or {}, restore)
         self.game_driver_id = item_id
         return result
+
+    def game_readiness(self, item_id=None):
+        """Say what is ready for a library entry, or for the whole library, without touching a game."""
+        items = self.games.list()['items']
+        if item_id is not None:
+            item = next((row for row in items if row['id'] == item_id), None)
+            if item is None:
+                raise ValueError('Choose a game from the library first.')
+            items = [item]
+        results = []
+        for item in items:
+            runs = len(self.games.benchmarks(item['id'])['items'])
+            last = self.games.benchmarks(item['id'])['items'][:1]
+            results.append(readiness_checks(item, {}, item['available'], runs, last))
+        counts = {'ready': 0, 'attention': 0, 'unavailable': 0}
+        for row in results:
+            counts[row['state']] += 1
+        return {'items': results, 'counts': counts,
+                'note': 'Readiness uses the library and the files in each game folder. It does not install, launch or change anything.'}
 
     def game_nvidia_apply(self, token):
         game = self.games.get(self.game_driver_id)
@@ -1034,7 +1054,7 @@ def serve():
              "drafts", "draft_save", "draft_resume", "draft_clear",
              "game_library", "game_discover", "game_steam_folder", "game_add", "game_update", "game_remove", "game_target",
              "game_benchmarks", "game_capture_start", "game_benchmark_save", "game_compare", "game_report", "game_bottleneck",
-             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply")
+             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply", "game_readiness")
     commands = {name: getattr(engine, name) for name in names}
     for line in sys.stdin:
         request_id = None

@@ -142,6 +142,7 @@ const commands = {
     if (error) throw new Error('Windows could not open the game folder.');
   },
   gameBenchmarks: id => request('game_benchmarks', {item_id: requireGame(id)}),
+  gameReadiness: id => request('game_readiness', {item_id: id ? requireGame(id) : null}),
   findGameBottleneck: (id, run, target, limiter) => request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter}),
   async exportGameBottleneck(id, run, target, limiter) {
     const report = await request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter});

@@ -21,7 +21,10 @@ for (const [id, label] of Object.entries(paneNames)) {
   gamePanes.set(id,pane); el('game-detail').append(pane);
 }
 detailSections[0].after(paneTabs);
-for (const section of detailSections.slice(1,5)) gamePanes.get('tests').append(section);
+const readinessSection = detailSections.find(section => section.classList.contains('game-readiness'));
+const testSections = detailSections.slice(1,5).filter(section => section !== readinessSection);
+for (const section of testSections) gamePanes.get('tests').append(section);
+if (readinessSection) gamePanes.get('overview').prepend(readinessSection);
 gamePanes.get('driver').append(detailSections[5]);
 const notesPanel = gameNode('section','','panel review');
 const notes = detailSections[0].querySelector('.game-notes'); notes.open = true;

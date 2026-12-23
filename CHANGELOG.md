@@ -1,5 +1,10 @@
 # Changelog — SkyTune
 
+## Unreleased
+
+- Added a per-game readiness check on the Overview tab: it reads the game folder, saved tests and library state and says whether the game is ready to test, needs attention or is unavailable, with the detail behind each check. It never installs, launches or changes anything.
+- Added `game_readiness` to Trimline Engine and the desktop `gameReadiness` command, with tests for missing executables, saved baselines and graphics-API hints read from the game folder.
+
 ## v3.4.0 — 2026-12-15
 
 - Added a five-step app tour with automatic first-run presentation, skip, keyboard focus and replay from Settings. Completion stays in AppData without changing tuning preferences.

@@ -618,6 +618,25 @@ summary { cursor: pointer; }
 .readiness-row span:nth-last-child(2) { font-size: 13px; color: var(--muted); }
 .readiness-row.attention span:nth-last-child(2) { color: var(--amber); }
 
+.game-readiness-list, .game-readiness-warnings { margin: 12px 0 0; padding: 0; list-style: none; }
+.game-readiness-row {
+  display: grid;
+  grid-template-columns: 8px minmax(140px, .8fr) 1.6fr;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-top: 1px solid var(--line);
+}
+.game-readiness-row:first-child { border-top: 0; }
+.game-readiness-row .status-dot { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; }
+.game-readiness-row.ready .status-dot { background: var(--accent); box-shadow: 0 0 8px rgba(121, 232, 206, 0.45); }
+.game-readiness-row.attention .status-dot { background: var(--amber); box-shadow: 0 0 8px rgba(250, 197, 128, 0.45); }
+.game-readiness-row.unavailable .status-dot { background: var(--muted); }
+.game-readiness-row span:last-child { font-size: 13px; color: var(--muted); }
+.game-readiness-row.attention span:last-child { color: var(--amber); }
+.game-readiness-warnings li { padding: 7px 0; font-size: 13px; color: var(--muted); }
+.game-readiness-warnings li::before { content: "· "; color: var(--amber); }
+
 .activity-list { margin: 10px 0 0; padding: 0; list-style: none; }
 .activity-list li { display: flex; gap: 14px; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .activity-list li:last-child { border-bottom: 0; }

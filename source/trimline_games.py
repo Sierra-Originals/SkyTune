@@ -391,3 +391,61 @@ class GameLibrary:
         if first['metrics']['duration'] != second['metrics']['duration']:
             warnings.append('Recording lengths differ.')
         return {'first': first, 'second': second, 'changes': changes, 'warnings': warnings}
+
+
+READINESS_STATES = {'ready': 'Ready to test', 'attention': 'Needs attention', 'unavailable': 'Unavailable'}
+
+
+def graphics_api(folder):
+    """Read a graphics API hint from the game's own folder. Nothing is launched or written."""
+    try:
+        names = {entry.name.casefold() for entry in Path(folder).iterdir()}
+    except OSError:
+        return ''
+    if {'dxvk.conf', 'd3d12.dll', 'd3d12core.dll'} & names:
+        return 'DirectX 12'
+    if 'vulkan-1.dll' in names:
+        return 'Vulkan'
+    if 'dxgi.dll' in names or 'd3d11.dll' in names:
+        return 'DirectX 11'
+    return ''
+
+
+def readiness_checks(game, driver, available, runs, last_test):
+    """Describe what can be checked for a library entry without claiming a feature is installed."""
+    folder = os.path.dirname(game['exe'])
+    api = graphics_api(folder)
+    recording = driver.get('recording') or {}
+    supported = recording.get('supported') is True
+    driver_ready = supported and not recording.get('needs_attention')
+    checks = [
+        {'id': 'game_files', 'label': 'Game files', 'state': 'ready' if available else 'unavailable',
+         'detail': 'Executable found in its folder.' if available else 'The executable is missing. Choose its new location.'},
+        {'id': 'recording', 'label': 'Performance recorder',
+         'state': 'ready' if supported else ('attention' if recording else 'unavailable'),
+         'detail': ('Recording is ready for this game.' if supported else
+                    ('The recorder needs attention before a new recording.' if recording else
+                     'Run a driver check to see whether recording is supported here.'))},
+        {'id': 'driver', 'label': 'Driver settings', 'state': 'ready' if driver_ready else 'unavailable',
+         'detail': 'Supported driver controls are available.' if driver_ready else
+                   'Not checked yet. Run a driver check in this game to see its profile.'},
+        {'id': 'benchmarks', 'label': 'Saved tests', 'state': 'ready' if runs else 'attention',
+         'detail': f'{runs} saved test{"s" if runs != 1 else ""}.' if runs else
+                   'No saved test yet. Record a baseline before changing settings.'},
+    ]
+    if api:
+        checks.append({'id': 'graphics_api', 'label': 'Graphics API', 'state': 'ready',
+                       'detail': f'Looks like {api}, read from the game folder.'})
+    warnings = []
+    if not available:
+        warnings.append('The game executable is missing. Restore it before recording.')
+    if not runs:
+        warnings.append('Record a baseline of the same scene before changing settings.')
+    if not last_test:
+        warnings.append('No saved test has a comparison yet. Save a baseline, change one option and record again.')
+    if any(check['state'] == 'unavailable' for check in checks if check['id'] in ('recording', 'driver')):
+        warnings.append('A supported recorder or driver profile is needed for some checks. Other games still work in the library.')
+    states = [check['state'] for check in checks]
+    state = 'unavailable' if 'unavailable' in states else ('attention' if 'attention' in states else 'ready')
+    return {'id': game['id'], 'name': game['name'], 'state': state, 'label': READINESS_STATES[state],
+            'api': api, 'checks': checks, 'warnings': warnings}

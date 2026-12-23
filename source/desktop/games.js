@@ -75,6 +75,22 @@ async function renderGameDetail(reset = false) {
   await loadGameTests();
 }
 
+async function checkGameReadiness() {
+  const game = currentGame();
+  if (!game) return;
+  el('game-readiness-status').textContent = 'Checking this game…';
+  const result = await api.gameReadiness(game.id);
+  const row = result.items[0];
+  el('game-readiness-status').textContent = `${row.label} · ${row.checks.filter(check => check.state === 'ready').length} of ${row.checks.length} checks ready`;
+  el('game-readiness-list').replaceChildren(...row.checks.map(check => {
+    const item = gameNode('li', '', 'game-readiness-row ' + check.state);
+    item.append(gameNode('span', '', 'status-dot'), gameNode('strong', check.label), gameNode('span', check.detail));
+    return item;
+  }));
+  el('game-readiness-warnings').replaceChildren(...row.warnings.map(text => gameNode('li', text)));
+  return result;
+}
+
 async function addGame(steamId = '') {
   const game = await api.addGame(steamId);
   if (game.cancelled) return;
@@ -298,6 +314,7 @@ el('game-before').onchange = el('game-after').onchange = () => {el('game-compari
 el('game-compare').onclick = () => perform(compareGameTests);
 el('game-export').onclick = () => perform(async () => {const result = await api.exportGameComparison(gameDesk.selected, el('game-before').value, el('game-after').value); if (!result.cancelled) message('Game comparison exported.');});
 el('game-driver-read').onclick = () => perform(readGameDriver);
+el('game-readiness-check').onclick = () => perform(checkGameReadiness, 'Checking this game…');
 el('game-driver-preview').onclick = () => perform(() => reviewGameDriver());
 el('game-driver-undo').onclick = () => perform(() => reviewGameDriver(true));
 el('game-driver-panel').onclick = () => perform(() => api.openNvidia('panel'));
