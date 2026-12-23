@@ -81,10 +81,18 @@ def install_target():
     """Return the SkyTune Setup install folder for this copy, or an empty string."""
     here = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
     for candidate in (here, here.parent, here.parent / "resources", here.parent.parent):
-        marker = candidate / ".skytune-install.json"
-        if marker.is_file() and (candidate / "SkyTune.exe").is_file():
-            return candidate
+        try:
+            resolved = candidate.resolve()
+        except OSError:
+            resolved = candidate
+        marker = resolved / ".skytune-install.json"
+        if marker.is_file() and (resolved / "SkyTune.exe").is_file():
+            return resolved
     return ""
+
+
+def _is_prerelease(value):
+    return bool(re.search(r"(alpha|beta|rc|pre|nightly)", str(value), re.I))
 
 
 def _marker_fields(folder):
@@ -144,7 +152,7 @@ class AppUpdates:
                 if len(body) > 262144:
                     raise ValueError("The GitHub release list was too large.")
                 release = github_release(json.loads(body.decode("utf-8-sig")))
-            if version_parts(release["version"]) >= version_parts(latest):
+            if version_parts(release["version"]) >= version_parts(latest) and not _is_prerelease(release["version"]):
                 return {"installer_url": release["url"], "installer_size": release["size"],
                         "installer_page": release["page"]}
         except (OSError, ValueError, TypeError, RecursionError, URLError, HTTPError):

@@ -105,7 +105,7 @@ class InAppUpdateTests(unittest.TestCase):
         (folder/"SkyTune.exe").write_bytes(b"exe")
         (folder/".skytune-install.json").write_text(json.dumps({"app":"SkyTune","version":"3.4.0"}),encoding="utf-8")
         with patch('trimline_app_updates.__file__',str(folder/"resources"/"trimline"/"x.py")):
-            self.assertEqual(install_target(),folder)
+            self.assertEqual(install_target(),folder.resolve())
             self.assertEqual(manifest_version(folder),"3.4.0")
         # A folder written by an older SkyTune Setup is never overwritten by the in-app installer.
         self.service.staged_file.parent.mkdir(parents=True,exist_ok=True)
