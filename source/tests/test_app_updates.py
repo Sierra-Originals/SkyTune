@@ -122,7 +122,7 @@ class InAppUpdateTests(unittest.TestCase):
                     result=self.service.install_update(launch=launches.append)
         self.assertTrue(result['ok'] and result['restart'])
         self.assertEqual(launches[0][0],str(self.service.staged_file))
-        self.assertEqual(launches[0][1:],['/S','/D='+str(folder)])
+        self.assertEqual(launches[0][1:],['/S','/D='+str(folder.resolve())])
 
 
 if __name__=='__main__':unittest.main()
