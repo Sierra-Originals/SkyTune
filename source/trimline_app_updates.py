@@ -91,6 +91,14 @@ def install_target():
     return ""
 
 
+def is_installer_url(url):
+    """Only SkyTune's own GitHub release downloads are ever fetched or launched."""
+    if not isinstance(url, str) or not url.startswith("https://github.com/"):
+        return False
+    path = url[len("https://github.com/"):].split("?", 1)[0]
+    return bool(re.fullmatch(r"Sierra-Originals/SkyTune/releases/download/[^/]+/SkyTuneSetup\.exe", path))
+
+
 def _is_prerelease(value):
     return bool(re.search(r"(alpha|beta|rc|pre|nightly)", str(value), re.I))
 
@@ -206,6 +214,7 @@ class AppUpdates:
                 if len(body) > 262144:
                     raise ValueError("The release response was too large.")
                 latest = published_version(json.loads(body.decode("utf-8-sig")))
+            # A published release means an update is available, not that the app is up to date.
             result.update(latest_version=latest, **comparison(latest))
             result["last_success"] = {"version": latest, "checked_at": result["checked_at"]}
         except HTTPError as error:
@@ -224,7 +233,7 @@ class AppUpdates:
         """Fetch the published installer once, checking its size, and report progress."""
         status = self.status()
         url = status.get("installer_url", "")
-        if status.get("status") != "available" or not url.startswith("https://github.com/"):
+        if status.get("status") != "available" or not is_installer_url(url):
             raise ValueError("There is no published update to download right now. Check for updates first.")
         target = self.staged_file
         part = target.with_suffix(".exe.part")
