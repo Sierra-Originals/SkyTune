@@ -350,7 +350,7 @@ async function scan() {
     if (radio) radio.checked = true;
   }
   el('settings-version').textContent = `SkyTune ${info.version} · Created by Sierra Originals · Electron desktop · Trimline Engine`;
-  if (openingDesk) {openingDesk = false; showPage('games');}
+  if (openingDesk) {openingDesk = false; showPage(startPageChoice());}
   await refreshPageData();
   message(state.page === 'games' || state.selected ? '' : 'Browse for UserCfg.opt, or launch Flight Simulator once and quit normally.');
   if (typeof maybeOfferTour === 'function') maybeOfferTour(info.setup);
@@ -1146,6 +1146,143 @@ for (const button of document.querySelectorAll('[data-season-choice]')) {
 applySeason();
 syncSeasonButtons();
 
+const PAGE_GROUPS = {
+  home: 'home', games: 'games',
+  gameprofiles: 'tuning', optimiser: 'tuning', advanced: 'tuning',
+  preflight: 'flight', flights: 'flight', journal: 'flight',
+  library: 'tools', profiles: 'tools', creators: 'tools', advisor: 'tools', cleaner: 'tools', updates: 'tools', nvidia: 'tools', backups: 'tools', tools: 'tools',
+  settings: 'settings',
+};
+const GROUP_PAGES = {
+  home: ['home'], games: ['games'],
+  tuning: ['gameprofiles', 'optimiser', 'advanced'],
+  flight: ['preflight', 'flights', 'journal'],
+  tools: ['library', 'profiles', 'creators', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'tools'],
+  settings: ['settings'],
+};
+const GROUP_TITLES = { home: 'Home', games: 'Games', tuning: 'Tuning', flight: 'Flight', tools: 'Tools', settings: 'Settings' };
+const PAGE_META = {
+  home: ['Home', 'MSFS overview'], games: ['Games', 'Your library'], gameprofiles: ['Tuning', 'Game Tuning Profiles'],
+  optimiser: ['Tuning', 'Optimiser'], advanced: ['Tuning', 'Advanced Tuning'], preflight: ['Flight', 'Pre-flight'],
+  flights: ['Flight', 'Flight Tests'], journal: ['Flight', 'Session Journal'], library: ['Tools', 'Simulators'],
+  profiles: ['Tools', 'Graphics Profiles'], creators: ['Tools', 'Creator Setups'], advisor: ['Tools', 'AI Advisor'],
+  cleaner: ['Tools', 'AI Cleaner'], updates: ['Tools', 'Update Cleaner'], nvidia: ['Tools', 'MSFS NVIDIA'],
+  backups: ['Tools', 'Backup History'], tools: ['Tools', 'Tools & Help'], settings: ['Settings', 'Appearance & preferences'],
+};
+state.group = 'home';
+state.lastPageByGroup = {};
+state.theme = 'plum';
+
+function toast(title, detail = '') {
+  const stack = el('toast-stack');
+  if (!stack) return;
+  const node = document.createElement('div');
+  node.className = 'toast';
+  const icon = document.createElement('span'); icon.className = 'toast-icon'; icon.textContent = '✓';
+  const copy = document.createElement('div');
+  const strong = document.createElement('strong'); strong.textContent = title;
+  copy.append(strong);
+  if (detail) { const small = document.createElement('small'); small.textContent = detail; copy.append(small); }
+  node.append(icon, copy);
+  stack.append(node);
+  setTimeout(() => { node.classList.add('out'); setTimeout(() => node.remove(), 300); }, 3600);
+}
+
+function themeChoice() {
+  try { const stored = localStorage.getItem('skytune-theme'); if (['graphite', 'plum', 'pearl', 'airborne'].includes(stored)) return stored; } catch { /* keep default */ }
+  return 'plum';
+}
+function applyTheme(theme, announce = false) {
+  const next = ['graphite', 'plum', 'pearl', 'airborne'].includes(theme) ? theme : 'plum';
+  state.theme = next;
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('skytune-theme', next); } catch { /* keep default */ }
+  for (const button of document.querySelectorAll('[data-theme-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === next));
+  }
+  if (announce) {
+    const names = { graphite: 'Graphite', plum: 'Plum', pearl: 'Pearl', airborne: 'AirborneGeek' };
+    toast('Theme changed', `You're now using ${names[next]}.`);
+  }
+}
+function applyMotion() {
+  let reduced = false;
+  try { reduced = localStorage.getItem('skytune-motion') === 'reduced'; } catch { /* keep default */ }
+  if (reduced) document.documentElement.dataset.motion = 'reduced';
+  else delete document.documentElement.dataset.motion;
+  const toggle = el('subtle-motion');
+  if (toggle) toggle.checked = !reduced;
+}
+function startPageChoice() {
+  try { const stored = localStorage.getItem('skytune-start-page'); if (['home', 'games', 'flights', 'settings'].includes(stored)) return stored; } catch { /* keep default */ }
+  return 'games';
+}
+function syncStartPage() {
+  const select = el('start-page');
+  if (select) select.value = startPageChoice();
+}
+function updateHomeGreeting() {
+  const title = el('home-greeting-title');
+  if (title) {
+    const hour = new Date().getHours();
+    title.textContent = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+  }
+  const sub = el('home-greeting-sub');
+  if (sub) {
+    const games = typeof gameDesk !== 'undefined' && Array.isArray(gameDesk.items) ? gameDesk.items.length : 0;
+    const sims = state.installs?.length || 0;
+    sub.textContent = `${games} game${games === 1 ? '' : 's'} on this PC · ${sims} simulator${sims === 1 ? '' : 's'} ready`;
+  }
+}
+function filterSideNav() {
+  const input = el('side-search');
+  const query = input ? input.value.trim().toLocaleLowerCase() : '';
+  for (const button of document.querySelectorAll('#side-nav .nav')) {
+    if (button.hidden) continue;
+    button.style.display = !query || button.textContent.toLocaleLowerCase().includes(query) ? '' : 'none';
+  }
+}
+function syncChrome(page) {
+  const group = PAGE_GROUPS[page] || 'home';
+  state.group = group;
+  state.lastPageByGroup[group] = page;
+  for (const button of document.querySelectorAll('.rail-btn')) {
+    const active = button.dataset.group === group;
+    button.classList.toggle('current', active);
+    if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  }
+  const sideNav = el('side-nav');
+  const sideGames = el('side-games');
+  if (sideNav && sideGames) {
+    sideNav.hidden = group === 'games';
+    sideGames.hidden = group !== 'games';
+  }
+  const sideTitle = el('side-title');
+  if (sideTitle) sideTitle.textContent = GROUP_TITLES[group] || 'Home';
+  const sideCount = el('side-count');
+  if (sideCount) {
+    if (group === 'games') sideCount.textContent = (el('games-count')?.textContent || '').replace(' saved', '');
+    else sideCount.textContent = String(GROUP_PAGES[group]?.length || 0);
+  }
+  const sideSearchWrap = el('side-search-wrap');
+  if (sideSearchWrap) sideSearchWrap.hidden = group === 'games';
+  const sideAdd = el('side-add');
+  if (sideAdd) sideAdd.hidden = group !== 'games';
+  const sideSearch = el('side-search');
+  if (sideSearch && group !== 'games') sideSearch.value = '';
+  for (const button of document.querySelectorAll('#side-nav .nav')) {
+    const match = button.dataset.group === group;
+    button.hidden = !match;
+    if (match) button.style.display = '';
+  }
+  const meta = PAGE_META[page] || [GROUP_TITLES[group] || 'Home', ''];
+  const topTitle = el('topbar-title');
+  if (topTitle) topTitle.textContent = meta[0];
+  const topSub = el('topbar-sub');
+  if (topSub) topSub.textContent = meta[1];
+  if (page === 'home') updateHomeGreeting();
+  document.body.classList.remove('side-open');
+}
 function showPage(page) {
   state.page = page;
   message('');
@@ -1158,11 +1295,40 @@ function showPage(page) {
     else el(`${name}-nav`).removeAttribute('aria-current');
   }
   document.querySelector('.sim-picker').hidden = page === 'games';
-  el('game-topbar').hidden = page !== 'games';
+  el('game-topbar').hidden = true;
   el('refresh').hidden = page === 'games';
   el('saved-drafts-open').hidden = page === 'games';
+  syncChrome(page);
   window.scrollTo(0, 0);
 }
+
+for (const button of document.querySelectorAll('.rail-btn')) {
+  button.onclick = () => {
+    const group = button.dataset.group;
+    const page = state.lastPageByGroup[group] || GROUP_PAGES[group]?.[0];
+    if (page) navigate(page);
+  };
+}
+el('rail-help').onclick = () => el('shortcuts-open').click();
+el('side-toggle').onclick = () => document.body.classList.toggle('side-open');
+el('side-add').onclick = () => el('games-add').click();
+el('side-refresh').onclick = () => perform(refreshPageData);
+el('side-search').oninput = filterSideNav;
+el('home-tools').onclick = () => navigate('tools');
+for (const button of document.querySelectorAll('.ingame-tab')) button.onclick = () => navigate(button.dataset.goto);
+for (const button of document.querySelectorAll('[data-theme-choice]')) button.onclick = () => applyTheme(button.dataset.themeChoice, true);
+el('subtle-motion').onchange = (event) => {
+  try { localStorage.setItem('skytune-motion', event.target.checked ? 'subtle' : 'reduced'); } catch { /* keep default */ }
+  applyMotion();
+  toast('Motion changed', event.target.checked ? 'Subtle motion is on.' : 'Animations are off.');
+};
+el('start-page').onchange = (event) => {
+  try { localStorage.setItem('skytune-start-page', event.target.value); } catch { /* keep default */ }
+  toast('Start page changed', `SkyTune will open on ${event.target.selectedOptions[0]?.textContent || event.target.value}.`);
+};
+applyTheme(themeChoice());
+applyMotion();
+syncStartPage();
 
 async function refreshPageData() {
   if (state.page === 'games') await showGames();
@@ -1908,7 +2074,7 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Settings', desc: 'Preferences, support report & creator links', run: () => navigate('settings') },
   { title: 'Refresh simulator status', desc: 'Re-scan MSFS installations & running state', run: () => perform(scan, 'Checking simulator status…') },
   { title: 'Open SkyTune data folder', desc: 'Open %APPDATA%\\SkyTune in Explorer', run: () => perform(() => api.openDataFolder()) },
-  { title: 'SkyTune · YouTube (@SkyTuneMSFS)', desc: 'Open SkyTune MSFS on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
+  { title: 'Sierra Originals · YouTube (@Sierra-Originals)', desc: 'Open Sierra Originals on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
 ];
 let quickJumpActive = 0;
 

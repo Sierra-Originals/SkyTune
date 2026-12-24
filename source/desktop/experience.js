@@ -22,10 +22,13 @@ for (const [id, label] of Object.entries(paneNames)) {
 }
 detailSections[0].after(paneTabs);
 const readinessSection = detailSections.find(section => section.classList.contains('game-readiness'));
-const testSections = detailSections.slice(1,5).filter(section => section !== readinessSection);
+const whatSection = detailSections.find(section => section.classList.contains('game-what'));
+const driverSection = detailSections.find(section => section.querySelector('#game-driver-read'));
+const testSections = detailSections.filter(section => section !== detailSections[0] && section !== readinessSection && section !== whatSection && section !== driverSection);
 for (const section of testSections) gamePanes.get('tests').append(section);
 if (readinessSection) gamePanes.get('overview').prepend(readinessSection);
-gamePanes.get('driver').append(detailSections[5]);
+if (whatSection) gamePanes.get('overview').append(whatSection);
+if (driverSection) gamePanes.get('driver').append(driverSection);
 const notesPanel = gameNode('section','','panel review');
 const notes = detailSections[0].querySelector('.game-notes'); notes.open = true;
 notesPanel.append(notes); gamePanes.get('notes').append(notesPanel);

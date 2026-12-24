@@ -42,6 +42,9 @@ function renderGameList() {
   const query = el('game-search').value.trim().toLocaleLowerCase();
   const rows = gameDesk.items.filter(row => (!el('game-favourites').checked || row.favourite) && row.name.toLocaleLowerCase().includes(query));
   el('games-count').textContent = gameDesk.items.length + ' saved';
+  const sideCount = el('side-count');
+  if (sideCount) sideCount.textContent = String(gameDesk.items.length);
+  if (typeof updateHomeGreeting === 'function') updateHomeGreeting();
   el('game-list').replaceChildren(...rows.map(row => {
     const button = document.createElement('button'); button.className = 'game-card'; button.dataset.gameId = row.id;
     button.classList.toggle('selected', row.id === gameDesk.selected); button.setAttribute('aria-pressed', String(row.id === gameDesk.selected));

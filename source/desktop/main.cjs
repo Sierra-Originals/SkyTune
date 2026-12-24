@@ -235,7 +235,7 @@ const commands = {
   },
   openCreatorChannel(channel) {
     const urls = {
-      youtube: 'https://www.youtube.com/@SkyTuneMSFS',
+      youtube: 'https://www.youtube.com/@Sierra-Originals',
     };
     if (!Object.prototype.hasOwnProperty.call(urls, channel)) throw new Error('Unknown creator channel.');
     return shell.openExternal(urls[channel]);
