@@ -1249,3 +1249,23 @@ summary { cursor: pointer; }
 :root[data-season="christmas"] .home-hero { border-color: rgba(255, 107, 107, .55); }
 :root[data-season="christmas"] .panel { border-color: #2f4250; }
 :root[data-season="christmas"] .workflow-card > span { color: #ffd166; }
+
+/* Game Tuning Profiles */
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; }
+.preset-card { padding: 17px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.preset-card:hover { border-color: var(--line-strong); }
+.preset-card h3 { font-size: 15px; margin: 0; }
+.preset-card .preset-settings { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 8px; }
+.preset-card .button { margin-top: 10px; }
+.profile-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+.profile-row h3 { font-size: 15px; margin: 0 0 4px; }
+.profile-row .button-row { margin: 0; }
+#gp-ingame { margin-top: 18px; }
+#gp-review-ingame { margin-top: 12px; }
+
+/* Creator Setups page */
+.creator-page { display: grid; gap: 12px; margin-top: 18px; }
+.creator-page > div { display: grid; gap: 6px; }
+.creator-page label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.creator-page select { max-width: 460px; }
+.creator-page .button-row { margin-top: 4px; align-items: center; }

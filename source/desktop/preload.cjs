@@ -14,7 +14,8 @@ const commands = ['savedDrafts', 'saveDraft', 'resumeDraft', 'discardDraft', 'sc
   'advancedControls', 'reviewAdvanced', 'aiSettings', 'saveAiSettings', 'removeAiKey', 'finishTour', 'openAppGithub', 'appUpdateStatus', 'checkAppUpdates', 'appUpdatePlan', 'appUpdateDownload', 'appUpdateDownloadState', 'appUpdateInstall', 'openAppRelease', 'openAppReleasePage'];
 commands.push('gameLibrary', 'discoverGames', 'addGame', 'updateGame', 'removeGame', 'launchGame', 'openGameFolder',
   'gameBenchmarks', 'startGameCapture', 'saveGameBenchmark', 'compareGameBenchmarks', 'exportGameComparison', 'findGameBottleneck', 'exportGameBottleneck',
-  'scanGameNvidia', 'reviewGameNvidia', 'applyGameNvidia', 'gameReadiness', 'gameWorkflow');
+  'scanGameNvidia', 'reviewGameNvidia', 'applyGameNvidia', 'gameReadiness', 'gameWorkflow',
+  'gameProfiles', 'saveGameProfile', 'deleteGameProfile', 'reviewGameProfile', 'applyGameProfile');
 const api = Object.fromEntries(commands.map(name => [name,
   (...args) => ipcRenderer.invoke(`skytune:${name}`, ...args),
  ]));

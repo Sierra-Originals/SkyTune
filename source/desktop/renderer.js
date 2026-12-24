@@ -40,6 +40,8 @@ let preparation = null;
 let displayControls = null;
 let advancedControls = null;
 const advancedDrafts = new Map();
+let creatorEdition = 'unknown';
+let creatorPreview = null;
 const displayDrafts = new Map();
 let aiProviderSettings = null;
 let preparationTasks = {};
@@ -158,7 +160,7 @@ function selectedCaches() {
 function refreshControls() {
   for (const button of document.querySelectorAll('[data-task]')) button.disabled = state.busy;
   el('sim').disabled = state.busy || state.installs.length === 0;
-  for (const radio of document.querySelectorAll('[name="goal"]')) radio.disabled = state.busy || !!el('creator').value;
+  for (const radio of document.querySelectorAll('[name="goal"]')) radio.disabled = state.busy;
   el('preview').disabled ||= !state.selected;
   el('refresh-display').disabled ||= !state.selected;
   el('preview-display').disabled ||= !state.selected || !displayControls?.controls.length;
@@ -204,8 +206,8 @@ function refreshControls() {
   for (const id of ['home-record', 'home-review', 'home-compare']) el(id).disabled ||= !state.selected;
   el('home-backups').disabled ||= !state.selected;
   el('home-undo').disabled ||= state.undo !== state.selected || !state.undo;
-  el('browse-creators').disabled ||= !state.selected;
-  for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) el(id).disabled = state.busy || !!el('creator').value;
+  if (el('preview-creator')) el('preview-creator').disabled ||= !el('creator').value || !state.selected || creatorEdition !== '2024';
+  for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) el(id).disabled = state.busy;
   el('trial-start').disabled ||= !state.selected || !el('trial-baseline').value || !!state.trial?.active;
   el('trial-open-after').disabled ||= !state.trial?.can_finish;
   el('trial-save-after').disabled ||= !state.trial?.can_finish || !el('trial-confirm').checked;
@@ -283,8 +285,7 @@ function setInstalls(installs) {
   sim.value = state.selected;
   sim.title = state.selected;
   const edition = installs.find(item => item.path === state.selected)?.edition;
-  el('creator-panel').hidden = edition !== '2024';
-  if (edition !== '2024') el('creator').value = '';
+  creatorEdition = edition || 'unknown';
 }
 
 function selectInstall(file) {
@@ -294,7 +295,7 @@ function selectInstall(file) {
   el('advanced-controls').replaceChildren();
   el('creator').value = '';
   el('advisor-results').hidden = true;
-  el('creator-panel').hidden = state.installs.find(item => item.path === file)?.edition !== '2024';
+  creatorEdition = state.installs.find(item => item.path === file)?.edition || 'unknown';
   showCreator();
   el('sim').title = file;
   invalidatePreview();
@@ -335,7 +336,7 @@ async function scan() {
   el('welcome-banner').hidden = !!info.setup?.completed;
   state.creators = info.creators;
   const chosen = el('creator').value;
-  el('creator').replaceChildren(new Option('Use hardware recommendation', ''), ...info.creators.map(item => new Option(item.name, item.id)));
+  el('creator').replaceChildren(new Option('Choose a creator setup…', ''), ...info.creators.map(item => new Option(item.name, item.id)));
   el('creator').value = state.creators.some(item => item.id === chosen) ? chosen : '';
   const custom = state.installs.filter(item => item.custom && !info.installs.some(detected => detected.path === item.path));
   state.preferences = info.preferences;
@@ -365,8 +366,19 @@ function showCreator() {
   el('creator-source').hidden = !setup;
   el('creator-notes').hidden = !setup;
   el('creator-notes').textContent = setup?.notes || '';
-  el('tuning-creator-note').hidden = !setup;
-  refreshControls();
+  el('creator-apply-note').hidden = !setup;
+  el('creator-apply-status').textContent = !state.selected ? 'Choose a simulator in the top bar to use a creator setup.'
+    : creatorEdition !== '2024' ? 'Creator setups are published for MSFS 2024. Choose a 2024 simulator to review one.'
+    : setup ? 'Review this setup to see exactly what would change on your PC.' : 'Choose a creator setup, or pick one from the library below.';
+  el('preview-creator').disabled = !setup || !state.selected || creatorEdition !== '2024' || state.busy;
+  if (!setup) {
+    creatorPreview = null;
+    el('creator-apply').disabled = true;
+    el('creator-change-list').hidden = true;
+    el('creator-reasons').hidden = true;
+    el('creator-review-empty').hidden = false;
+    el('creator-review-empty').textContent = 'Choose a creator setup and preview it to see the exact changes.';
+  }
 }
 
 function showHardware(hw) {
@@ -454,7 +466,7 @@ function showPreview(result) {
 }
 
 function tuningOptions() {
-  return el('creator').value ? {} : { scenario: el('tuning-scenario').value, frame_cap: el('tuning-cap').value,
+  return { scenario: el('tuning-scenario').value, frame_cap: el('tuning-cap').value,
     readout: el('tuning-readout').value };
 }
 
@@ -558,13 +570,9 @@ function renderCreatorLibrary() {
     choose.textContent = 'Review this setup';
     choose.dataset.task = '';
     choose.onclick = () => {
-      el('creator-library').close();
       el('creator').value = setup.id;
       showCreator();
-      perform(async () => {
-        invalidatePreview();
-        showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, setup.id));
-      }, 'Preparing this creator’s settings…');
+      previewCreator();
     };
     actions.append(source, choose);
     card.append(title, note, actions);
@@ -1062,7 +1070,7 @@ function showPage(page) {
   message('');
   const seasonStatus = document.getElementById('season-status');
   if (seasonStatus) seasonStatus.textContent = document.documentElement.dataset.season === 'christmas' ? 'Christmas look is on.' : 'Christmas look is off.';
-  for (const name of ['home', 'games', 'library', 'preflight', 'optimiser', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
+  for (const name of ['home', 'games', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
     if (page === name) el(`${name}-nav`).setAttribute('aria-current', 'page');
@@ -1077,10 +1085,12 @@ function showPage(page) {
 
 async function refreshPageData() {
   if (state.page === 'games') await showGames();
+  if (state.page === 'gameprofiles' && typeof gpShow === 'function') await gpShow();
   if (state.page === 'tools') await showTools();
   if (state.page === 'settings') renderAppUpdate(await api.appUpdateStatus());
   if (state.page === 'advanced') await showAdvancedControls();
   if (state.page === 'optimiser') await showDisplayControls();
+  if (state.page === 'creators') { renderCreatorLibrary(); showCreator(); }
   if (state.page === 'journal') await showJournal();
   if (state.page === 'library') await showLibrary();
   if (state.page === 'preflight') await showPreflight();
@@ -1582,11 +1592,52 @@ el('advisor-save-sample').onclick = () => perform(async () => {
 });
 el('check-pc').onclick = () => perform(async () => { showHardware(await api.hardware(true)); message(''); }, 'Checking your PC…');
 for (const radio of document.querySelectorAll('[name="goal"]')) radio.onchange = () => { invalidatePreview(); refreshControls(); };
-el('creator').onchange = () => { invalidatePreview(); showCreator(); };
+el('creator').onchange = () => { creatorPreview = null; showCreator(); };
+el('preview-creator').onclick = () => previewCreator();
+el('creator-apply').onclick = () => perform(async () => {
+  if (!creatorPreview) return;
+  const result = await api.apply(creatorPreview.token);
+  if (result.cancelled) return;
+  creatorPreview = null;
+  el('creator-apply').disabled = true;
+  el('creator-change-list').hidden = true;
+  el('creator-reasons').hidden = true;
+  el('creator-review-empty').hidden = false;
+  el('creator-review-empty').textContent = 'Applied. A backup of your previous settings was saved.';
+  message(`${result.changed} creator setting${result.changed === 1 ? '' : 's'} applied. Backup saved as ${result.backup}.`);
+}, 'Applying the creator setup…');
+
+function previewCreator() {
+  const id = el('creator').value;
+  if (!id || !state.selected) return;
+  if (creatorEdition !== '2024') { message('Creator setups are published for MSFS 2024.'); return; }
+  perform(async () => {
+    creatorPreview = null;
+    el('creator-apply').disabled = true;
+    const result = await api.preview(state.selected, 'Balanced', id);
+    creatorPreview = result;
+    el('creator-review-subtitle').textContent = `${result.preset} · ${result.changes.length} change${result.changes.length === 1 ? '' : 's'}`;
+    el('creator-changes').replaceChildren(...result.changes.map(change => {
+      const row = document.createElement('tr');
+      for (const key of ['label', 'before', 'after']) {
+        const cell = document.createElement('td'); cell.textContent = change[key]; row.append(cell);
+      }
+      return row;
+    }));
+    el('creator-reason-list').replaceChildren(...result.reasons.map(text => {
+      const item = document.createElement('li'); item.textContent = text; return item;
+    }));
+    el('creator-change-list').hidden = !result.changes.length;
+    el('creator-reasons').hidden = !result.reasons.length;
+    el('creator-review-empty').hidden = !!result.changes.length;
+    el('creator-review-empty').textContent = 'Your settings already match this creator setup.';
+    el('creator-apply').disabled = !result.changes.length;
+  }, 'Preparing this creator’s settings…');
+}
 el('creator-source').onclick = () => perform(() => api.creatorSource(el('creator').value));
 el('preview').onclick = () => perform(async () => {
   invalidatePreview();
-  showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, el('creator').value, tuningOptions()));
+  showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, '', tuningOptions()));
   message('');
 }, 'Preparing your settings preview…');
 el('apply').onclick = () => perform(async () => {
@@ -1746,6 +1797,7 @@ el('creator-youtube').onclick = () => perform(() => api.openCreatorChannel('yout
 
 const QUICK_JUMP_ITEMS = [
   { title: 'Game Library', desc: 'Windows games, Steam / Epic / GOG discovery, benchmarks and NVIDIA controls', run: () => navigate('games') },
+  { title: 'Game Tuning Profiles', desc: 'Driver and in-game profiles for every Windows game, separate from MSFS presets', run: () => navigate('gameprofiles') },
   { title: 'Tools & Help', desc: 'Verify PresentMon and troubleshoot recording or driver controls', run: () => navigate('tools') },
   { title: 'Saved graphics drafts', desc: 'Continue PC or VR choices saved for later', run: () => perform(openSavedDrafts) },
   { title: 'Check for app updates', desc: 'Compare with the published SkyTune release', run: () => {showPage('settings');perform(async () => {await showPreferences();await checkAppUpdate();});} },
@@ -1753,6 +1805,7 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Simulators', desc: 'Library, favourites & custom UserCfg.opt', run: () => navigate('library') },
   { title: 'Pre-flight', desc: 'Personal checklist & flight preparation', run: () => navigate('preflight') },
   { title: 'Optimiser', desc: 'PC/VR tuning goals, DLSS & preview', run: () => navigate('optimiser') },
+  { title: 'Creator Setups', desc: 'Community-published MSFS 2024 graphics values, on their own page', run: () => navigate('creators') },
   { title: 'Profiles', desc: 'Saved graphics profiles & import/export', run: () => navigate('profiles') },
   { title: 'Flight Tests', desc: 'PresentMon captures & comparisons', run: () => navigate('flights') },
   { title: 'Session Journal', desc: 'Searchable log of preparations & runs', run: () => navigate('journal') },
@@ -1886,10 +1939,9 @@ el('export-support').onclick = () => perform(async () => {
 el('browse-creators').onclick = () => {
   el('creator-search').value = '';
   renderCreatorLibrary();
-  el('creator-library').showModal();
   el('creator-search').focus();
+  el('creator-search').scrollIntoView({block: 'center'});
 };
-el('close-creator-library').onclick = () => el('creator-library').close();
 el('creator-search').oninput = renderCreatorLibrary;
 for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) {
   el(id).oninput = () => { invalidatePreview(); refreshControls(); };

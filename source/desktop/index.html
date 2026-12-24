@@ -9,6 +9,7 @@
   <script src="renderer.js" defer></script>
   <script src="games.js" defer></script>
   <script src="experience.js" defer></script>
+  <script src="gameprofiles.js" defer></script>
 </head>
 <body>
   <a class="skip-navigation" href="#main-content">Skip navigation</a>
@@ -17,12 +18,14 @@
     <nav aria-label="Main navigation">
       <p class="nav-group" aria-hidden="true">Your games</p>
       <button class="nav current" id="games-nav" aria-current="page"><span aria-hidden="true">▱</span> Game Library</button>
+      <button class="nav" id="gameprofiles-nav"><span aria-hidden="true">◈</span> Game Tuning Profiles</button>
       <p class="nav-group" aria-hidden="true">MSFS tools</p>
       <button class="nav" id="home-nav"><span aria-hidden="true">⌂</span> MSFS Overview</button>
       <button class="nav" id="library-nav"><span aria-hidden="true">▱</span> Simulators</button>
       <button class="nav" id="preflight-nav"><span aria-hidden="true">☑</span> Pre-flight</button>
       <button class="nav" id="optimiser-nav"><span aria-hidden="true">◈</span> Optimiser</button>
       <button class="nav" id="profiles-nav"><span aria-hidden="true">▤</span> Profiles</button>
+      <button class="nav" id="creators-nav"><span aria-hidden="true">★</span> Creator Setups</button>
       <button class="nav" id="flights-nav"><span aria-hidden="true">≋</span> Flight Tests</button>
       <button class="nav" id="journal-nav"><span aria-hidden="true">◷</span> Session Journal</button>
       <button class="nav" id="advisor-nav"><span aria-hidden="true">◎</span> AI Advisor</button>
@@ -117,7 +120,7 @@
         </section>
       </section>
       <section id="optimiser" aria-labelledby="optimiser-title" hidden>
-        <div class="intro runway"><h1 id="optimiser-title">Optimise your simulator</h1><p>Tune MSFS graphics for your PC and the way you fly.</p><div class="button-row"><button id="jump-display" class="button" data-task>DLSS, frame generation &amp; VR ↓</button></div></div>
+        <div class="intro runway"><h1 id="optimiser-title">Optimise your simulator</h1><p>Tune MSFS graphics for your PC and the way you fly. Creator setups now live on their own page.</p><div class="button-row"><button id="jump-display" class="button" data-task>DLSS, frame generation &amp; VR ↓</button></div></div>
         <div class="overview">
           <section class="panel hardware" aria-labelledby="hardware-title">
             <div class="panel-heading"><h2 id="hardware-title">Your hardware</h2><button id="check-pc" class="button compact" data-task>Check PC</button></div>
@@ -130,7 +133,7 @@
               <label><input type="radio" name="goal" value="Balanced" checked><span><strong>Balanced</strong><small>Balance image quality and frame rate</small></span></label>
               <label><input type="radio" name="goal" value="Smooth &amp; steady"><span><strong>Smooth &amp; steady</strong><small>Less scenery and traffic load</small></span></label>
             </fieldset>
-            <div id="creator-panel" class="creator" hidden><div class="creator-label"><label for="creator">Creator setup</label><button class="text-button" id="browse-creators" data-task>Browse library</button></div><div><select id="creator" data-task><option value="">Use hardware recommendation</option></select><button class="text-button" id="creator-source" data-task hidden>Source ↗</button></div><p id="creator-notes" hidden></p></div>
+            
           </section>
         </div>
         <section class="panel review tuning-context" aria-labelledby="flight-context-title"><div class="panel-heading"><div><h2 id="flight-context-title">Tune for this flight</h2><p>Hardware recommendations can use your flight scenario and one performance sample.</p></div></div><div class="tuning-options"><label>Flight scenario<select id="tuning-scenario" data-task><option value="">General flying</option><option>Busy airport</option><option>VFR scenery</option><option>Airliner cockpit</option></select></label><label>Simulator frame limit<select id="tuning-cap" data-task><option value="keep">Keep my current limit</option><option value="0">Unlimited</option><option value="30">30 FPS</option><option value="40">40 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select></label></div><details class="measured-tuning"><summary>Use a DevMode performance sample <small>Optional</small></summary><label for="tuning-readout">Paste one sample taken while the problem happens</label><textarea id="tuning-readout" rows="2" maxlength="500" placeholder="42 FPS, Limited by MainThread&#10;MainThread 24 ms, GPU 18 ms" data-task></textarea><p>With Balanced or Smooth &amp; steady, a clear CPU/GPU limit focuses the preview on that workload. This does not predict an FPS gain.</p></details><p id="tuning-creator-note" class="flight-note" hidden>Creator presets keep their published values. Choose the hardware recommendation to use these options.</p></section>
@@ -143,6 +146,62 @@
           <div id="change-list" class="table-wrap" tabindex="0" hidden><table><thead><tr><th class="tick-column"><span class="sr-only">Apply</span></th><th>Setting</th><th>Current</th><th>Proposed</th></tr></thead><tbody id="changes"></tbody></table></div>
           <details id="reasons" hidden><summary>Why these settings?</summary><ul id="reason-list"></ul></details>
           <footer class="panel-footer"><p>Your settings are backed up before every write.</p><button class="button" id="undo" data-task disabled>Undo last apply</button></footer>
+        </section>
+      </section>
+      <section id="gameprofiles" aria-labelledby="gameprofiles-title" hidden>
+        <div class="intro runway"><span class="eyebrow">FOR EVERY GAME</span><h1 id="gameprofiles-title">Game Tuning Profiles</h1><p>One reviewed set of driver and in-game choices per game, separate from your MSFS graphics presets.</p></div>
+        <section class="panel review" aria-labelledby="gp-target-title">
+          <div class="panel-heading"><div><h2 id="gp-target-title">This game</h2><p>Pick the game the profile is for. SkyTune reads its NVIDIA driver profile before changing anything.</p></div><button id="gp-refresh" class="button compact" data-task>Refresh</button></div>
+          <p id="gp-game-empty" class="empty">Add a game in Game Library first.</p>
+          <label for="gp-game">Game<select id="gp-game" data-task></select></label>
+          <p id="gp-status" class="flight-note">Choose a game, then a preset or a saved profile.</p>
+        </section>
+        <section class="panel" aria-labelledby="gp-presets-title">
+          <div class="panel-heading"><div><h2 id="gp-presets-title">Presets</h2><p>Start from a known set of driver choices, then review exactly what would change.</p></div></div>
+          <div id="gp-presets" class="preset-grid"></div>
+        </section>
+        <section class="panel" aria-labelledby="gp-custom-title">
+          <div class="panel-heading"><div><h2 id="gp-custom-title">Build your own profile</h2><p>Choose driver controls and describe the in-game settings you use with them.</p></div></div>
+          <div id="gp-controls" class="driver-controls"></div>
+          <div id="gp-ingame" class="game-test-fields"></div>
+          <div class="button-row"><label for="gp-name">Profile name<input id="gp-name" maxlength="80" placeholder="e.g. Apex · 144 Hz" data-task></label><button id="gp-preview-custom" class="button primary" data-task>Preview this profile</button><button id="gp-save-custom" class="button" data-task>Save profile</button></div>
+        </section>
+        <section class="panel review" aria-labelledby="gp-saved-title">
+          <div class="panel-heading"><div><h2 id="gp-saved-title">Saved game profiles</h2><p>Review a saved profile against this game’s current driver settings.</p></div></div>
+          <p id="gp-saved-empty" class="empty">Saved game profiles appear here. Build one above or use a preset.</p>
+          <div id="gp-saved" class="profile-list"></div>
+        </section>
+        <section class="panel review" id="gp-review" aria-labelledby="gp-review-title" hidden>
+          <div class="panel-heading"><div><h2 id="gp-review-title">Review profile changes</h2><p id="gp-review-status" class="flight-note"></p></div></div>
+          <div id="gp-review-table" class="table-wrap" tabindex="0" hidden><table><thead><tr><th>Setting</th><th>Current</th><th>Proposed</th></tr></thead><tbody id="gp-changes"></tbody></table></div>
+          <p id="gp-review-none" class="empty" hidden>This game already matches the profile. Nothing would change.</p>
+          <ul id="gp-review-advice" class="flight-note" hidden></ul>
+          <div id="gp-review-ingame" class="flight-note" hidden></div>
+          <footer class="panel-footer"><p>Close the game before saving. A recovery record is kept before any driver change.</p><button id="gp-apply" class="button primary" data-task disabled>Save driver changes</button></footer>
+        </section>
+      </section>
+      <section id="creators" aria-labelledby="creators-title" hidden>
+        <div class="intro runway"><span class="eyebrow">COMMUNITY SETUPS</span><h1 id="creators-title">Creator Setups</h1><p>Graphics values published by flight-sim creators, kept apart from the hardware optimiser. Review every change before it is applied.</p></div>
+        <section class="panel" aria-labelledby="creator-apply-title">
+          <div class="panel-heading"><div><h2 id="creator-apply-title">Use a creator setup</h2><p id="creator-apply-status">Choose a simulator, then a creator setup to review.</p></div><button id="browse-creators" class="button compact" data-task>Browse library</button></div>
+          <div class="creator creator-page">
+            <div><label for="creator">Creator setup</label><select id="creator" data-task><option value="">Choose a creator setup…</option></select></div>
+            <p id="creator-notes" class="flight-note" hidden></p>
+            <p id="creator-apply-note" class="flight-note" hidden>Creator setups keep their published values. To use the flight scenario, frame limit or a DevMode sample, choose Optimiser → Tune for this flight.</p>
+            <div class="button-row"><button id="creator-source" class="text-button" data-task hidden>Source ↗</button><button id="preview-creator" class="button primary" data-task>Preview creator changes</button></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="creator-cards-title">
+          <div class="panel-heading"><div><h2 id="creator-cards-title">The library</h2><p>Read the creator’s notes, then review what would change on your PC.</p></div></div>
+          <label class="sr-only" for="creator-search">Search creator presets</label><input id="creator-search" type="search" placeholder="Search creator, graphics card or setting…">
+          <div id="creator-cards" class="creator-cards"></div>
+          <p id="creator-library-empty" class="empty" hidden>No presets match that search.</p>
+        </section>
+        <section class="panel review" aria-labelledby="creator-review-title">
+          <div class="panel-heading"><div><h2 id="creator-review-title">Review the creator changes</h2><p id="creator-review-subtitle">Every value below comes from the creator’s published settings.</p></div><div class="button-row"><button class="button primary" id="creator-apply" data-task disabled>Apply creator changes</button></div></div>
+          <p id="creator-review-empty" class="empty">Choose a creator setup and preview it to see the exact changes.</p>
+          <div id="creator-change-list" class="table-wrap" tabindex="0" hidden><table><thead><tr><th>Setting</th><th>Current</th><th>Proposed</th></tr></thead><tbody id="creator-changes"></tbody></table></div>
+          <details id="creator-reasons" hidden><summary>About this creator setup</summary><ul id="creator-reason-list"></ul></details>
         </section>
       </section>
       <section id="profiles" aria-labelledby="profiles-title" hidden>
@@ -367,7 +426,6 @@
     <div id="welcome-step-2" class="welcome-step" hidden><h2>Your flight desk is ready.</h2><p id="welcome-summary"></p><div class="welcome-next"><strong>Prepare → Measure → Tune → Compare</strong><p>Build your checklist in Pre-flight. Save a baseline in Flight Tests, then review one change and repeat the same flight.</p></div><p class="flight-note">Profiles, preparation, backups and flight tests stay in SkyTune’s AppData folder on this PC.</p></div>
     <p id="welcome-error" class="welcome-error" role="alert" hidden></p><footer class="welcome-footer"><button id="welcome-skip" type="button" class="text-button" data-task>Set up later</button><div class="button-row"><button id="welcome-back" type="button" class="button" data-task>Back</button><button id="welcome-next" type="button" class="button primary" data-task>Continue →</button></div></footer>
   </dialog>
-  <dialog id="creator-library" aria-labelledby="creator-library-title"><div class="library-heading"><div><span class="eyebrow">COMMUNITY SETUPS</span><h2 id="creator-library-title">Find a starting point</h2><p>Read the creator’s notes, then review what would change on your PC.</p></div><button id="close-creator-library" class="button" aria-label="Close creator library">✕</button></div><label class="sr-only" for="creator-search">Search creator presets</label><input id="creator-search" type="search" placeholder="Search creator, graphics card or setting…"><div id="creator-cards" class="creator-cards"></div><p id="creator-library-empty" class="empty" hidden>No presets match that search.</p></dialog>
   <dialog id="ai-provider-dialog" aria-labelledby="ai-provider-title"><form id="ai-provider-form">
     <div class="panel-heading"><div><span class="eyebrow">OPTIONAL EXTERNAL AI</span><h2 id="ai-provider-title">AI provider settings</h2></div><button id="ai-provider-close" type="button" class="button" data-task>Close</button></div>
     <p class="flight-note">When you choose external AI, your symptom, hardware and graphics summary go directly to your provider. Provider usage may incur charges. Saving settings does not send a request.</p>

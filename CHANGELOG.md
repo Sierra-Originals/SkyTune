@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SkyTune 3.5.0: the ST tile mark, two-tone wordmark, keyboard shortcuts panel, per-game workflow card, Christmas look and in-app updates (install, progress, restart).
+
 - Redrew the SkyTune logo after OptiShade's 'OS' mark: an 'ST' monogram of two wide, slightly slanted octagonal letters filling a dark rounded tile, in SkyTune's own palette — an ice-to-teal gradient with a soft teal glow on a deep navy tile. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
 - Swapped the window and taskbar icon, the setup wizard's icon and the updater dialog over to the new S/T mark; the updater now opens a dialog that shows the mark, the wordmark and the three install steps.
 - Added a two-tone wordmark lockup: the S/T mark beside "Sky" in ice white and "Tune" in teal, in the sidebar, the welcome guide and the product tour.

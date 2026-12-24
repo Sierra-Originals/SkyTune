@@ -29,7 +29,7 @@ urllib, base64, difflib, socket = _Lazy(_imp_urllib), _Lazy(_imp_base64), _Lazy(
 
 APP_NAME = "SkyTune for MSFS 2020/2024"
 SHORT_NAME = "SkyTune"
-VERSION = "3.4.0"
+VERSION = "3.5.0"
 # Build-time edition. The free program never imports skytune_pro. pro_main.py sets these before the window opens.
 EDITION = "free"
 PRO = None

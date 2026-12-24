@@ -23,6 +23,7 @@ let updateReview;
 let communityReview;
 let nvidiaReview;
 let gameDriverReview;
+let gameProfileReview;
 let writing = false;
 
 function executable(name) {
@@ -167,6 +168,27 @@ const commands = {
       filters: [{name: 'Text report', extensions: ['txt']}]});
     if (result.canceled) return {cancelled: true};
     await writeFile(result.filePath, report.text, {encoding: 'utf8'}); return {saved: true};
+  },
+  gameProfiles: () => request('game_profiles'),
+  saveGameProfile: profile => request('game_profile_save', { profile }, true),
+  deleteGameProfile: profileId => request('game_profile_delete', { profile_id: String(profileId || '') }, true),
+  reviewGameProfile: (id, options = {}) => {
+    gameProfileReview = null;
+    if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Choose a game profile to review.');
+    const params = { item_id: requireGame(id) };
+    if (options.profileId) params.profile_id = String(options.profileId);
+    else if (options.preset) params.preset = String(options.preset);
+    else params.values = options.values && typeof options.values === 'object' ? options.values : {};
+    return request('game_profile_preview', params).then(result => (gameProfileReview = result));
+  },
+  async applyGameProfile(token) {
+    if (!gameProfileReview || gameProfileReview.token !== token || !gameProfileReview.changes.length) throw new Error('Review the game profile changes first.');
+    return confirmWrite('Save game driver settings',
+      `Save ${gameProfileReview.changes.length} driver setting${gameProfileReview.changes.length === 1 ? '' : 's'} for ${gameProfileReview.exe}?`,
+      `Profile: ${gameProfileReview.profile_name}\nGame: ${gameProfileReview.exe}\n\n` +
+        gameProfileReview.changes.map(row => `${row.label}: ${row.before} → ${row.after}`).join('\n') +
+        '\n\nClose the game first. A recovery record is kept before saving.',
+      async () => { const result = await request('game_profile_apply', { token }, true); gameProfileReview = null; return result; });
   },
   scanGameNvidia(id) {gameDriverReview = null; return request('game_nvidia_scan', {item_id: requireGame(id)});},
   async reviewGameNvidia(id, values, restore = false) {
