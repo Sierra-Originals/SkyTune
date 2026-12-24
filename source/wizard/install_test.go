@@ -31,6 +31,17 @@ func appPackage(t *testing.T, version string, extra ...string) []byte {
 	return content.Bytes()
 }
 
+func TestSetupArgumentsParseSilentFlags(t *testing.T) {
+	silent, location, relaunch := setupArguments([]string{"/S", `/D=C:\Games\SkyTune`, "/R"}, "fallback")
+	if !silent || location != `C:\Games\SkyTune` || !relaunch {
+		t.Fatalf("unexpected arguments: %v %q %v", silent, location, relaunch)
+	}
+	silent, location, relaunch = setupArguments(nil, "fallback")
+	if silent || location != "fallback" || relaunch {
+		t.Fatalf("unexpected defaults: %v %q %v", silent, location, relaunch)
+	}
+}
+
 func TestInstallAndUpgradeKeepPreviousApp(t *testing.T) {
 	target := filepath.Join(t.TempDir(), "SkyTune with spaces")
 	if _, err := install(appPackage(t, "original"), target, nil, nil); err != nil {

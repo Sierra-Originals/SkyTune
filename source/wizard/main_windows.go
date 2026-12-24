@@ -172,9 +172,52 @@ func main() {
 			uintptr(unsafe.Pointer(utf16("SkyTune Setup"))), 0x10)
 		return
 	}
-	current = &setupWindow{location: filepath.Join(root, "Programs", "SkyTune"), createShortcut: true,
+	location := filepath.Join(root, "Programs", "SkyTune")
+	if silent, target, relaunch := setupArguments(os.Args[1:], location); silent {
+		os.Exit(runSilent(target, relaunch))
+	}
+	current = &setupWindow{location: location, createShortcut: true,
 		done: make(chan completion, 1)}
 	current.run()
+}
+
+func setupArguments(args []string, defaultLocation string) (bool, string, bool) {
+	silent, location, relaunch := false, defaultLocation, false
+	for _, arg := range args {
+		switch {
+		case strings.EqualFold(arg, "/S"):
+			silent = true
+		case strings.EqualFold(arg, "/R"):
+			relaunch = true
+		case len(arg) > 3 && strings.EqualFold(arg[:3], "/D="):
+			location = strings.Trim(arg[3:], `"`)
+		}
+	}
+	return silent, location, relaunch
+}
+
+func runSilent(location string, relaunch bool) int {
+	target, err := installTarget(location)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	register := func(folder string, manifest installstate.Manifest) error {
+		return installstate.Register(folder, manifest)
+	}
+	result, err := install(packageZIP, target, nil, register)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if relaunch {
+		process := exec.Command(result.executable)
+		process.Dir = filepath.Dir(result.executable)
+		if err := process.Start(); err == nil {
+			_ = process.Process.Release()
+		}
+	}
+	return 0
 }
 
 func (w *setupWindow) px(n int) uintptr { return uintptr(int(float64(n)*w.scale + 0.5)) }

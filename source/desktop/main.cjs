@@ -216,7 +216,15 @@ const commands = {
   appUpdatePlan: () => request('app_update_plan'),
   appUpdateDownload: () => request('app_update_download'),
   appUpdateDownloadState: () => request('app_update_download_state'),
-  appUpdateInstall: () => request('app_update_install', {launch: true}),
+  async appUpdateInstall() {
+    const result = await request('app_update_install');
+    if (!result || !result.ok || !result.path || !result.target) throw new Error('SkyTune could not prepare the update.');
+    const child = spawn(result.path, ['/S', '/D=' + result.target, '/R'], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('error', () => {});
+    child.unref();
+    setTimeout(() => app.quit(), 400);
+    return result;
+  },
   openAppRelease: () => shell.openExternal('https://flightsim.to/addon/117307/sky-tune'),
   openAppReleasePage: () => shell.openExternal('https://github.com/Sierra-Originals/SkyTune/releases/latest'),
   displayControls: (file, scope = 'pc') => request('display_controls', {path: requirePath(file), scope}),
