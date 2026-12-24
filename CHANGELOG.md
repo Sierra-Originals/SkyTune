@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Redrew the SkyTune logo as a chunky angular S/T tile, in the spirit of OptiShade's two-letter mark: the S and T drawn as bold mitred strokes, filled with an ice-to-teal gradient and a soft glow on a dark navy tile with a hairline rim. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
+- Redrew the SkyTune logo after OptiShade's 'OS' mark: an 'ST' monogram of two wide, slightly slanted octagonal letters filling a dark rounded tile, filled with a single ice-to-lavender-to-violet gradient and a soft violet glow. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
 - Swapped the window and taskbar icon, the setup wizard's icon and the updater dialog over to the new S/T mark; the updater now opens a dialog that shows the mark, the wordmark and the three install steps.
 - Added a two-tone wordmark lockup: the S/T mark beside "Sky" in ice white and "Tune" in teal, in the sidebar, the welcome guide and the product tour.
 - Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.
