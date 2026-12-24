@@ -1189,11 +1189,11 @@ function showCapture(next, note = '') {
   } else if (next.state === 'permission_required') {
     text = 'Windows needs permission to record performance. Choose Record with Windows permission, then approve the Windows prompt.';
   } else if (next.installed === false) {
-    text = 'PresentMon is unavailable. Run SkyTune Setup to restore it.';
+    text = 'SkyTune Capture is unavailable. Run SkyTune Setup to restore it.';
   }
   if (status.textContent !== (note || text)) status.textContent = note || text;
   el('capture-badge').textContent = recording ? 'Recording' : ready ? 'Capture complete' :
-    next.installed === false ? 'Unavailable' : 'Intel PresentMon';
+    next.installed === false ? 'Unavailable' : 'SkyTune Capture';
   el('capture-badge').classList.toggle('active', recording);
   refreshControls();
 }
@@ -1260,14 +1260,14 @@ async function showFlightTests(latestId = '') {
 function renderSavedFlights() {
   const query = el('flight-search').value.trim().toLocaleLowerCase();
   const tests = savedFlights.filter(item => [item.name, item.aircraft, item.scenario,
-    item.metrics.duration ? 'PresentMon' : 'DevMode'].join(' ').toLocaleLowerCase().includes(query));
+    item.metrics.duration ? 'SkyTune Capture' : 'DevMode'].join(' ').toLocaleLowerCase().includes(query));
   el('flights-empty').hidden = !!tests.length;
   el('flights-empty').textContent = query ? 'No saved tests match your search.' :
     state.selected ? 'Saved samples for this simulator appear here.' : 'Choose a simulator to see its flight tests.';
   el('flight-list').replaceChildren(...tests.map(item => {
     const labels = [new Date(item.created).toLocaleDateString(), item.aircraft, item.scenario];
     if (item.metrics.fps) labels.push(`${item.metrics.fps} FPS`);
-    if (item.metrics.present_fps) labels.push(`PresentMon · ${item.metrics.duration} s · ${item.metrics.present_fps} FPS · ${item.metrics.low_1_fps} FPS 1% low`);
+    if (item.metrics.present_fps) labels.push(`SkyTune Capture · ${item.metrics.duration} s · ${item.metrics.present_fps} FPS · ${item.metrics.low_1_fps} FPS 1% low`);
     return savedCard(item, labels.filter(Boolean).join(' · '), item.notes, [
       ['View results', () => showFlightDetail(item.id)],
       ['Review settings', async () => reviewSetup(await api.reviewFlightTest(state.selected, item.id)), true],
@@ -1344,7 +1344,7 @@ async function showFlightComparison() {
   }));
   el('comparison-warnings').hidden = !result.assessment.warnings.length;
   el('flight-limits').textContent = result.captures.some(Boolean)
-    ? result.captures.map(seconds => seconds ? `PresentMon · ${seconds} s` : 'DevMode').join(' → ')
+    ? result.captures.map(seconds => seconds ? `SkyTune Capture · ${seconds} s` : 'DevMode').join(' → ')
     : `Reported limit · ${result.limits.before} → ${result.limits.after}`;
   el('test-metrics').hidden = !result.metrics.length;
   fillTable('test-deltas', result.metrics, ['label', 'before', 'after', 'change', 'percent']);
@@ -1798,7 +1798,7 @@ el('creator-youtube').onclick = () => perform(() => api.openCreatorChannel('yout
 const QUICK_JUMP_ITEMS = [
   { title: 'Game Library', desc: 'Windows games, Steam / Epic / GOG discovery, benchmarks and NVIDIA controls', run: () => navigate('games') },
   { title: 'Game Tuning Profiles', desc: 'Driver and in-game profiles for every Windows game, separate from MSFS presets', run: () => navigate('gameprofiles') },
-  { title: 'Tools & Help', desc: 'Verify PresentMon and troubleshoot recording or driver controls', run: () => navigate('tools') },
+  { title: 'Tools & Help', desc: 'Verify SkyTune Capture and troubleshoot recording or driver controls', run: () => navigate('tools') },
   { title: 'Saved graphics drafts', desc: 'Continue PC or VR choices saved for later', run: () => perform(openSavedDrafts) },
   { title: 'Check for app updates', desc: 'Compare with the published SkyTune release', run: () => {showPage('settings');perform(async () => {await showPreferences();await checkAppUpdate();});} },
   { title: 'Home', desc: 'Flight deck overview & simulator checks', run: () => navigate('home') },
@@ -1807,7 +1807,7 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Optimiser', desc: 'PC/VR tuning goals, DLSS & preview', run: () => navigate('optimiser') },
   { title: 'Creator Setups', desc: 'Community-published MSFS 2024 graphics values, on their own page', run: () => navigate('creators') },
   { title: 'Profiles', desc: 'Saved graphics profiles & import/export', run: () => navigate('profiles') },
-  { title: 'Flight Tests', desc: 'PresentMon captures & comparisons', run: () => navigate('flights') },
+  { title: 'Flight Tests', desc: 'SkyTune Capture captures & comparisons', run: () => navigate('flights') },
   { title: 'Session Journal', desc: 'Searchable log of preparations & runs', run: () => navigate('journal') },
   { title: 'AI Advisor', desc: 'Diagnose stutters, blur & pop-in', run: () => navigate('advisor') },
   { title: 'AI Cleaner', desc: 'Inspect & clear shader/sim caches', run: () => navigate('cleaner') },

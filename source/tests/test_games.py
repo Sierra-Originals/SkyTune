@@ -121,13 +121,16 @@ class GamesTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.engine.game_target(self.game['id'])
 
     def test_recording_targets_game_and_captures_only_verified_binary(self):
-        recorder = PresentMon(); recorder.binary = self.root / 'PresentMon.exe'; recorder.binary.write_bytes(b'verified fixture')
+        recorder = PresentMon(); recorder.binary = self.root / 'SkyTunePresentMon.exe'; recorder.binary.write_bytes(b'verified fixture')
+        hook = recorder.binary.with_name('SkyTuneHook.dll'); hook.write_bytes(b'verified hook')
         child = Mock(); child.poll.return_value = None
         with patch('trimline_presentmon.SHA256', hashlib.sha256(recorder.binary.read_bytes()).hexdigest()), \
+             patch('trimline_presentmon.HOOK_SHA256', hashlib.sha256(hook.read_bytes()).hexdigest()), \
              patch('trimline_presentmon.subprocess.Popen', return_value=child) as launch:
             result = recorder.start_process(self.exe.name, 'game:' + self.game['id'], {}, 30)
             args = launch.call_args.args[0]
-            self.assertEqual(args[args.index('--process_name') + 1], self.exe.name)
+            self.assertEqual(args[args.index('--process') + 1], self.exe.name)
+            self.assertEqual(args[args.index('--seconds') + 1], '30')
             self.assertEqual(result['state'], 'recording')
             child.poll.return_value = 0; recorder.cancel()
         recorder.binary.write_bytes(b'changed')

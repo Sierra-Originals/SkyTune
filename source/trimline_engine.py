@@ -142,7 +142,7 @@ class TrimlineEngine:
     def game_report(self, item_id, first_id, second_id):
         result = self.game_compare(item_id, first_id, second_id)
         lines = ['SkyTune game benchmark comparison', result['first']['game'],
-                 'Presented frame intervals measured with Intel PresentMon; generated/displayed FPS is not measured.', '']
+                 'Presented frame intervals measured with SkyTune Capture; generated/displayed FPS is not measured.', '']
         for heading, row in (('Baseline', result['first']), ('After', result['second'])):
             lines += [heading + ': ' + row['name'], 'Recorded: ' + row['created'],
                       'Scene: ' + (row['scene'] or 'Not recorded'), 'Settings: ' + (row['settings'] or 'Not recorded')]
@@ -760,7 +760,7 @@ class TrimlineEngine:
                  f"Baseline conditions: {first['scenario'] or 'Not recorded'}", f"After conditions: {second['scenario'] or 'Not recorded'}",
                  "", assessment["title"], ""]
         if any(result["captures"]):
-            methods = [f"PresentMon · {seconds} s" if seconds else "DevMode" for seconds in result["captures"]]
+            methods = [f"SkyTune Capture · {seconds} s" if seconds else "DevMode" for seconds in result["captures"]]
             lines.append("Recording methods: " + " → ".join(methods))
         for row in result["metrics"]:
             lines.append(f"{row['label']}: {row['before']} → {row['after']} ({row['change']}, {row['percent']})")

@@ -151,13 +151,13 @@ class EditionWindow(unittest.TestCase):
         return found
     def test_free_hides_pro_features(self):
         found = self.gui(False)
-        self.assertEqual(found["title"], "SkyTune 3.5.0")
+        self.assertEqual(found["title"], "SkyTune 3.5.1")
         self.assertIn("Available in SkyTune Pro", found["labels"])
         self.assertNotIn("Test a change…", found["labels"])
         self.assertNotIn("Snapshot history…", found["labels"])
     def test_pro_includes_the_features(self):
         found = self.gui(True)
-        self.assertEqual(found["title"], "SkyTune Pro 3.5.0")
+        self.assertEqual(found["title"], "SkyTune Pro 3.5.1")
         self.assertIn("Test a change…", found["labels"])
         self.assertIn("Snapshot history…", found["labels"])
         self.assertIn(" PRO ", found["labels"])

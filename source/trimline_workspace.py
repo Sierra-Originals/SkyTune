@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 from uuid import uuid4
 
 import msfs_tweaker as sim
@@ -29,7 +30,14 @@ def write_json(path, data):
             json.dump(data, stream, ensure_ascii=True, indent=2)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, file)
+        for attempt in range(5):
+            try:
+                os.replace(temporary, file)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
     finally:
         temporary.unlink(missing_ok=True)
 

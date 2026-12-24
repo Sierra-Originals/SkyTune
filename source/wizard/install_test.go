@@ -15,7 +15,7 @@ func appPackage(t *testing.T, version string, extra ...string) []byte {
 	t.Helper()
 	var content bytes.Buffer
 	archive := zip.NewWriter(&content)
-	files := []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/presentmon/PresentMon.exe", "resources/presentmon/LICENSE.txt", "resources/presentmon/SkyTuneCapture.exe"}
+	files := []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/capture/SkyTunePresentMon.exe", "resources/capture/SkyTuneHook.dll", "resources/capture/SkyTuneCapture.exe"}
 	for _, name := range append(files, extra...) {
 		entry, err := archive.Create(name)
 		if err != nil {

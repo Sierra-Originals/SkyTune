@@ -1,5 +1,13 @@
 # Changelog — SkyTune
 
+## v3.5.1 — 2026-12-24
+
+- Replaced the bundled Intel PresentMon recorder with SkyTune Capture, SkyTune's own in-game frame-time recorder. A small hook DLL measures the game's own Present calls on DirectX 9, 11 and 12 swap chains without administrator rights or game-file changes; the controller and hook are SHA-256 verified before every recording.
+- SkyTune Capture writes a PresentMon-compatible CSV with CPU busy, CPU wait and present intervals. Bottleneck Finder adds a CPU-only analysis mode for these captures and keeps GPU-aware analysis for older PresentMon recordings.
+- Added silent install support (`/S`, `/D=path`, `/R`) to SkyTune Setup and wired the in-app updater to launch it directly.
+- Made local JSON writes retry briefly on Windows sharing violations.
+- Updated the edition window title checks for 3.5.1.
+
 ## Unreleased
 
 - SkyTune 3.5.0: the ST tile mark, two-tone wordmark, keyboard shortcuts panel, per-game workflow card, Christmas look and in-app updates (install, progress, restart).

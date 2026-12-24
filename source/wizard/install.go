@@ -23,7 +23,7 @@ type installResult struct {
 	shortcut   string
 }
 
-var release = installstate.Manifest{App: "SkyTune", Version: "3.5.0", Terms: "2.0"}
+var release = installstate.Manifest{App: "SkyTune", Version: "3.5.1", Terms: "2.0"}
 
 func installTarget(raw string) (string, error) {
 	if !filepath.IsAbs(raw) {
@@ -96,7 +96,7 @@ func unpackApp(payload []byte, stage string, progress func(int)) error {
 			progress(int(written * 96 / total))
 		}
 	}
-	for _, name := range []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/presentmon/PresentMon.exe", "resources/presentmon/LICENSE.txt", "resources/presentmon/SkyTuneCapture.exe"} {
+	for _, name := range []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/capture/SkyTunePresentMon.exe", "resources/capture/SkyTuneHook.dll", "resources/capture/SkyTuneCapture.exe"} {
 		info, err := os.Stat(filepath.Join(stage, filepath.FromSlash(name)))
 		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
 			return fmt.Errorf("the application package is missing %s", name)

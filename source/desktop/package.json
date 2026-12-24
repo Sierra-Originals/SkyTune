@@ -3,7 +3,7 @@
   "productName": "SkyTune",
   "description": "Game performance library, benchmarks and MSFS graphics tools",
   "author": "Sierra Originals",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "private": true,
   "main": "main.cjs",
   "scripts": {

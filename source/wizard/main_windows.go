@@ -357,7 +357,7 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 		if current.busy {
 			current.percent = int(wParam)
 
-			phase := "Installing SkyTune and PresentMon"
+			phase := "Installing SkyTune and SkyTune Capture"
 			text := fmt.Sprintf("%d%% · %s", current.percent, phase)
 			progress := utf16(text)
 			user32.NewProc("SetWindowTextW").Call(current.progressLabel, uintptr(unsafe.Pointer(progress)))
@@ -444,12 +444,12 @@ func (w *setupWindow) render() {
 	w.heading = w.control("STATIC", title, 0, 28, 96, 564, 30, 0, 0, w.title)
 	if w.busy {
 		w.label("Setting up SkyTune for this Windows account.", 136, 36)
-		w.progressLabel = w.control("STATIC", "Installing SkyTune and PresentMon…", 0, 28, 212, 564, 42, 0, 0, w.small)
+		w.progressLabel = w.control("STATIC", "Installing SkyTune and SkyTune Capture…", 0, 28, 212, 564, 42, 0, 0, w.small)
 		return
 	}
 	if w.page == pageComplete {
 		w.percent = 100
-		w.label("SkyTune and PresentMon are installed and ready for your games.", 136, 30)
+		w.label("SkyTune and SkyTune Capture are installed and ready for your games.", 136, 30)
 		detail := "Manage your installation in Windows Settings → Apps → Installed apps."
 		if w.result.shortcut != "" {
 			detail = w.result.shortcut
@@ -460,7 +460,7 @@ func (w *setupWindow) render() {
 		user32.NewProc("SetFocus").Call(w.next)
 		return
 	}
-	w.label("Game benchmarks, NVIDIA profiles and MSFS graphics tools. Intel PresentMon is included. No extra renderer downloads are required.", 134, 44)
+	w.label("Game benchmarks, NVIDIA profiles and MSFS graphics tools. SkyTune Capture is included. No extra renderer downloads are required.", 134, 44)
 	w.locationInfo = w.control("STATIC", "", 0, 28, 181, 564, 36, 0, 0, w.small)
 	w.readOnly = w.control("EDIT", strings.ReplaceAll(terms, "\n", "\r\n"), idAgreement, 42, 236, 538, 164,
 		wsTabStop|0x0800|0x0004|0x0040|0x00200000, 0, w.normal)
