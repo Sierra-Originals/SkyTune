@@ -375,6 +375,15 @@
     <p id="ai-defaults" class="flight-note"></p><p id="ai-key-state" class="flight-note" role="status"></p><p id="ai-provider-error" class="welcome-error" role="alert" hidden></p>
     <footer class="panel-footer"><button id="ai-remove-key" type="button" class="button" data-task>Remove saved key</button><button type="submit" class="button primary" data-task>Save AI settings</button></footer>
   </form></dialog>
+  <dialog id="app-update-dialog" aria-labelledby="app-update-dialog-title">
+    <div class="panel-heading"><div><span class="eyebrow">APP UPDATE</span><h2 id="app-update-dialog-title">Update SkyTune</h2></div><button id="app-update-dialog-close" type="button" class="button compact" data-task>Close</button></div>
+    <div class="update-dialog-brand"><img src="app.png" width="46" height="46" alt=""><div><strong class="wordmark"><span class="wm-sky">Sky</span><span class="wm-tune">Tune</span></strong><small id="app-update-dialog-version"></small></div></div>
+    <ol id="app-update-dialog-steps" class="update-dialog-steps"></ol>
+    <p id="app-update-dialog-note" class="flight-note"></p>
+    <p id="app-update-dialog-progress" class="flight-note" role="status" hidden></p>
+    <p id="app-update-dialog-error" class="welcome-error" role="alert" hidden></p>
+    <footer class="panel-footer"><p id="app-update-dialog-footnote">SkyTune closes and reopens in the new version.</p><div class="button-row"><button id="app-update-dialog-cancel" type="button" class="text-button" data-task>Not now</button><button id="app-update-dialog-install" type="button" class="button primary" data-task>Install update</button></div></footer>
+  </dialog>
   <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
     <div class="panel-heading"><div><span class="eyebrow">KEYS</span><h2 id="shortcuts-title">Keyboard shortcuts</h2></div><button id="shortcuts-close" type="button" class="button compact" data-task>Close</button></div>
     <ul id="shortcuts-list" class="shortcut-list"></ul>

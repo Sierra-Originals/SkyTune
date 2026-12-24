@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Redrew the SkyTune logo as a tight S/T lettermark: the two letters set shoulder to shoulder on one baseline, the T's crossbar lifting into a swept wingtip, over a teal horizon arc and node on a deep navy tile with a soft top light. The glyphs are real font outlines converted to signed distances, so the edges stay clean from 1024 px down to 16 px. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
+- Swapped the window and taskbar icon, the setup wizard's icon and the updater dialog over to the new S/T mark; the updater now opens a dialog that shows the mark, the wordmark and the three install steps.
 - Added a two-tone wordmark lockup: the S/T mark beside "Sky" in ice white and "Tune" in teal, in the sidebar, the welcome guide and the product tour.
 - Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.
 - The Home measure-change-compare card now follows the selected game's own loop and shows its next step instead of fixed copy.

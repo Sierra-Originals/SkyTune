@@ -1208,6 +1208,20 @@ summary { cursor: pointer; }
 .workflow-card.current { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(125, 227, 204, 0.35); }
 .workflow-card.current > span { color: var(--accent-bright); }
 
+/* Updater dialog: the mark and wordmark head the update, the steps read as a list. */
+#app-update-dialog { width: min(520px, calc(100vw - 40px)); padding: 26px; border: 1px solid #365064; border-radius: 18px; background: #101f2e; color: #f5f3ed; box-shadow: 0 28px 100px #0009; }
+#app-update-dialog::backdrop { background: #040a12ba; backdrop-filter: blur(3px); }
+.update-dialog-brand { display: flex; align-items: center; gap: 13px; margin: 4px 0 18px; }
+.update-dialog-brand img { border-radius: 11px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.update-dialog-brand div { display: grid; gap: 4px; }
+.update-dialog-brand .wordmark { font-size: 22px; }
+.update-dialog-brand small { color: #a8bfd1; font-size: 12px; letter-spacing: .01em; }
+.update-dialog-steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.update-dialog-steps li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: start; }
+.update-dialog-steps li span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--input); border: 1px solid var(--line); color: var(--accent); font-size: 12px; font-weight: 600; }
+.update-dialog-steps li p { margin: 2px 0 0; color: #c3d2e2; line-height: 1.55; }
+#app-update-dialog .panel-footer { margin-top: 18px; }
+
 /* Keyboard shortcuts */
 .shortcut-list { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 8px; }
 .shortcut-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 2px; border-bottom: 1px solid var(--line); }

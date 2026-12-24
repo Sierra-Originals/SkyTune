@@ -581,7 +581,7 @@ else {
     session.defaultSession.setPermissionCheckHandler(() => false);
     window = new BrowserWindow({
       title: 'SkyTune', width: 1220, height: 890, minWidth: 750, minHeight: 580, autoHideMenuBar: true,
-      icon: path.join(__dirname, 'app.png'), backgroundColor: '#0b1525', show: false,
+      icon: path.join(__dirname, '..', 'assets', 'app.ico'), backgroundColor: '#0b1525', show: false,
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
     window.setMenu(null);

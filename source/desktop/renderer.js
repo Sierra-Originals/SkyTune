@@ -2263,11 +2263,15 @@ function updateProgress(state) {
   if (!bar) return;
   if (state.state === 'idle') { bar.hidden = true; return; }
   bar.hidden = false;
+  bar.textContent = updateProgressText(state);
+}
+function updateProgressText(state) {
   if (state.state === 'downloading') {
     const total = state.total ? ` of ${(state.total / 1048576).toFixed(1)} MB` : '';
-    bar.textContent = `Downloading SkyTuneSetup.exe · ${(state.received / 1048576).toFixed(1)} MB${total}`;
-  } else if (state.state === 'ready') bar.textContent = 'Download ready. Installing closes SkyTune and reopens it in the new version.';
-  else bar.textContent = state.message || 'The update download did not finish.';
+    return `Downloading SkyTuneSetup.exe · ${(state.received / 1048576).toFixed(1)} MB${total}`;
+  }
+  if (state.state === 'ready') return 'Download ready. Installing closes SkyTune and reopens it in the new version.';
+  return state.message || 'The update download did not finish.';
 }
 async function downloadUpdate() {
   el('app-update-install').disabled = true;
@@ -2280,14 +2284,59 @@ async function downloadUpdate() {
     updateProgress(await api.appUpdateDownloadState());
   } finally { clearInterval(timer); el('app-update-install').disabled = false; }
 }
+function updateDialogError(text) {
+  const box = el('app-update-dialog-error');
+  if (!box) return;
+  box.hidden = !text;
+  box.textContent = text || '';
+}
+function renderUpdateDialog(plan) {
+  const version = el('app-update-dialog-version');
+  if (version) version.textContent = plan.version ? `Installing ${plan.version} over ${plan.installed_version}` : `Installed ${plan.installed_version}`;
+  const list = el('app-update-dialog-steps');
+  if (list) list.innerHTML = (plan.steps || []).map((step, index) => `<li><span>${index + 1}</span><p>${step}</p></li>`).join('');
+  const note = el('app-update-dialog-note');
+  if (note) note.textContent = plan.note || '';
+  const bar = el('app-update-dialog-progress');
+  if (bar) { bar.hidden = true; bar.textContent = ''; }
+  updateDialogError('');
+  const install = el('app-update-dialog-install');
+  if (install) { install.disabled = false; install.textContent = plan.version ? `Install ${plan.version}` : 'Install update'; }
+  const dialog = el('app-update-dialog');
+  if (dialog && typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); }
+}
 async function installUpdate() {
   const plan = await api.appUpdatePlan();
   if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
-  const agreed = window.confirm(`${plan.steps.join('\n\n')}\n\n${plan.note}`);
-  if (!agreed) return;
-  await downloadUpdate();
-  await api.appUpdateInstall();
-  message('SkyTune is installing the update. The app closes and reopens when it is done.');
+  renderUpdateDialog(plan);
+}
+async function confirmInstallUpdate() {
+  const plan = await api.appUpdatePlan();
+  if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
+  const install = el('app-update-dialog-install');
+  const bar = el('app-update-dialog-progress');
+  if (install) install.disabled = true;
+  updateDialogError('');
+  const timer = setInterval(async () => {
+    try {
+      const state = await api.appUpdateDownloadState();
+      if (bar && state.state !== 'idle') { bar.hidden = false; bar.textContent = updateProgressText(state); }
+    } catch { /* progress is best effort */ }
+  }, 700);
+  try {
+    if (bar) { bar.hidden = false; bar.textContent = updateProgressText({ state: 'downloading', received: 0, total: 0 }); }
+    await api.appUpdateDownload();
+    const state = await api.appUpdateDownloadState();
+    if (bar) bar.textContent = updateProgressText(state);
+    if (state.state !== 'ready') throw new Error(state.message || 'The update download did not finish. Try again in a moment.');
+    await api.appUpdateInstall();
+    const dialog = el('app-update-dialog');
+    if (dialog && dialog.open) dialog.close();
+    message('SkyTune is installing the update. The app closes and reopens when it is done.');
+  } catch (error) {
+    updateDialogError(String(error && error.message ? error.message : error));
+    if (install) install.disabled = false;
+  } finally { clearInterval(timer); }
 }
 async function checkAppUpdate() {
   el('app-update-message').textContent = 'Checking the published SkyTune release…';
@@ -2295,6 +2344,9 @@ async function checkAppUpdate() {
 }
 el('app-update-check').onclick = () => perform(checkAppUpdate, 'Checking for app updates…');
 el('app-update-install').onclick = () => perform(installUpdate, 'Preparing your SkyTune update…');
+el('app-update-dialog-install').onclick = () => perform(confirmInstallUpdate, 'Preparing your SkyTune update…');
+el('app-update-dialog-cancel').onclick = () => el('app-update-dialog').close();
+el('app-update-dialog-close').onclick = () => el('app-update-dialog').close();
 el('app-update-github').onclick = () => perform(() => api.openAppReleasePage());
 el('app-update-open').onclick = () => perform(() => api.openAppRelease());
 
