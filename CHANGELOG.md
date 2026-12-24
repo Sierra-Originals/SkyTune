@@ -4,6 +4,9 @@
 
 - Fixed the desktop renderer crash caused by stale references to the old home-page workflow buttons. The crash stopped the rest of the interface from initialising, which left the app unresponsive and Trimline Engine showing as disconnected.
 - Wired the Home measure-change-compare cards to the selected game's Tests and Driver settings panes, and replaced the last leftover "Intel PresentMon" badge with SkyTune Capture.
+- Fixed the Game Tuning Profiles and Creator Setups sidebar buttons, which had no click handlers.
+- Fixed Game Tuning Profiles preset review in Trimline Engine: the game driver session factory now accepts both call styles, and presets skip driver settings that are unavailable in the installed driver instead of failing the whole review.
+- Made settings backup names unique when two backups are created in the same Windows clock tick, preventing a quick Undo from overwriting the backup it needs.
 - Added an in-game SkyTune Capture menu. Press Insert during a recording session to show or hide a topmost overlay with the warm-up countdown, recording progress, live FPS, and Start now, Cancel and Hide controls. The controller now waits for the hook's completion signal, and cancelling from the menu returns the app to idle.
 - SkyTune Capture 1.1.0: rebuilt hook and controller with the in-game menu; the app and permission helper verify the new SHA-256 hashes.
 - SkyTune Setup now removes older `.previous-*` backup folders after a successful install (keeping the newest), and SkyTune Uninstall removes them too.

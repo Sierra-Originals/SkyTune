@@ -76,7 +76,7 @@ class TrimlineEngine:
         self.presentmon = PresentMon()
         self.library = SimulatorLibrary()
         self.games = GameLibrary()
-        self.game_driver = NvidiaControls(session=lambda exe: DriverSession(None, executable=exe))
+        self.game_driver = NvidiaControls(session=lambda edition, exe=None: DriverSession(None, executable=exe or edition))
         self.game_driver_id = None
         self.game_profile_review = None
         self.game_profile_id = None
@@ -195,7 +195,7 @@ class TrimlineEngine:
                 current = driver.snapshot()
         except ValueError as error:
             raise ValueError(str(error)) from error
-        proposed = game_profiles.plan_game(profile, current)
+        proposed, skipped = game_profiles.plan_game(profile, current)
         changes = game_profiles.change_rows(proposed, current)
         token = uuid4().hex
         self.game_profile_review = {"token": token, "item_id": item_id, "profile": profile,
@@ -203,9 +203,9 @@ class TrimlineEngine:
         self.game_profile_id = item_id
         self.game_profile_item = game['process']
         advice = game_profiles.game_display_advice(self.check_hardware(), profile.get("ingame", {}), hags_enabled())
-        return {"token": token, "profile": profile, "changes": changes, "profile_name": current["profile"],
-                "exe": current["exe"], "applications": current["applications"],
-                "ingame": profile.get("ingame", {}), "advice": advice}
+        return {"token": token, "profile": profile, "changes": changes, "skipped": skipped,
+                "profile_name": current["profile"], "exe": current["exe"],
+                "applications": current["applications"], "ingame": profile.get("ingame", {}), "advice": advice}
 
     def game_profile_apply(self, token):
         review = self.game_profile_review

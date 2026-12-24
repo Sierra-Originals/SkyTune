@@ -1451,6 +1451,8 @@ function showAdvice(result) {
 }
 
 el('optimiser-nav').onclick = () => navigate('optimiser');
+el('gameprofiles-nav').onclick = () => navigate('gameprofiles');
+el('creators-nav').onclick = () => navigate('creators');
 el('home-nav').onclick = () => navigate('home');
 el('library-nav').onclick = () => navigate('library');
 el('journal-nav').onclick = () => navigate('journal');

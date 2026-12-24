@@ -103,8 +103,14 @@ def plan_game(profile, snapshot):
     if set(wanted) - DRIVER_SETTINGS.keys():
         raise ValueError("This profile uses a driver control SkyTune does not offer.")
     choices = {key: choice for key, choice in wanted.items() if choice != "keep"}
+    skipped = []
+    if profile.get("preset") and profile.get("preset") != "custom":
+        for key in list(choices):
+            if snapshot["settings"].get(key) is None:
+                skipped.append(DRIVER_SETTINGS[key][1])
+                choices.pop(key)
     proposed = driver_targets(choices, snapshot)
-    return proposed
+    return proposed, skipped
 
 
 def change_rows(proposed, snapshot):

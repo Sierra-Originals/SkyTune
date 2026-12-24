@@ -108,6 +108,12 @@ async function gpReview(options) {
     }));
     el('gp-review-table').hidden = !result.changes.length;
     el('gp-review-none').hidden = !!result.changes.length;
+    el('gp-review-none').textContent = (result.skipped || []).length
+      ? 'No supported changes to save. Skipped settings are not available in this driver.'
+      : 'This game already matches the profile. Nothing would change.';
+    const skipped = result.skipped || [];
+    el('gp-review-skipped').hidden = !skipped.length;
+    el('gp-review-skipped').textContent = skipped.length ? 'Not available in this driver, so skipped: ' + skipped.join(' · ') + '.' : '';
     el('gp-apply').disabled = !result.changes.length;
     const advice = result.advice || [];
     el('gp-review-advice').hidden = !advice.length;

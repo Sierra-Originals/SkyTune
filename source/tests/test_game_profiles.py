@@ -61,6 +61,11 @@ class GameProfileTests(unittest.TestCase):
         self.engine.game_driver.session = lambda edition, executable=None: self.driver
         self.engine.games.get = lambda item_id, available=True: self.game
 
+    def test_default_game_driver_session_accepts_both_call_styles(self):
+        engine = TrimlineEngine()
+        self.assertEqual(engine.game_driver.session("r5apex.exe").exe, "r5apex.exe")
+        self.assertEqual(engine.game_driver.session(None, "r5apex.exe").exe, "r5apex.exe")
+
     def test_catalogue_is_separate_from_msfs_profiles(self):
         data = self.engine.game_profiles()
         names = [row["id"] for row in data["presets"]]
@@ -108,6 +113,15 @@ class GameProfileTests(unittest.TestCase):
             self.engine.game_profile_save({"name": "Bad", "game": "Apex Legends", "driver": {"global": "maximum"}})
         with self.assertRaises(ValueError):
             self.engine.game_profile_preview("g1", preset="nope")
+
+    def test_preset_skips_settings_unavailable_in_driver(self):
+        self.current["settings"]["refresh_rate"] = None
+        result = self.engine.game_profile_preview("g1", preset="competitive")
+        self.assertIn("Preferred refresh rate", result["skipped"])
+        self.assertTrue(result["changes"])
+        self.assertNotIn("Preferred refresh rate", [row["label"] for row in result["changes"]])
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            self.engine.game_profile_preview("g1", values={"refresh_rate": "highest"})
 
     def test_profile_matches_current_settings(self):
         self.engine.game_profile_apply(self.engine.game_profile_preview("g1", preset="balanced")["token"])
