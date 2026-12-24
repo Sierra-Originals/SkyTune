@@ -63,6 +63,35 @@ func TestInstallAndUpgradeKeepPreviousApp(t *testing.T) {
 	}
 }
 
+func TestUpgradePrunesOlderBackups(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "SkyTune")
+	if _, err := install(appPackage(t, "original"), target, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	first, err := install(appPackage(t, "updated"), target, nil, nil)
+	if err != nil || first.previous == "" {
+		t.Fatalf("first upgrade %+v, error %v", first, err)
+	}
+	unrelated := filepath.Join(root, "SkyTune.previous-not-ours")
+	if err := os.Mkdir(unrelated, 0755); err != nil {
+		t.Fatal(err)
+	}
+	second, err := install(appPackage(t, "latest"), target, nil, nil)
+	if err != nil || second.previous == "" {
+		t.Fatalf("second upgrade %+v, error %v", second, err)
+	}
+	if _, err := os.Stat(first.previous); !os.IsNotExist(err) {
+		t.Fatalf("older backup was not removed: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(second.previous, "SkyTune.exe")); err != nil || string(data) != "updated" {
+		t.Fatalf("newest backup %q, error %v", data, err)
+	}
+	if _, err := os.Stat(unrelated); err != nil {
+		t.Fatalf("unrelated folder was removed: %v", err)
+	}
+}
+
 func TestSetupRejectsUnownedDirectoryAndPathTraversal(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "setup-target")

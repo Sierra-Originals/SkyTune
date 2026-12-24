@@ -1,5 +1,16 @@
 # Changelog — SkyTune
 
+## v3.6.0 — 2026-12-24
+
+- Fixed the desktop renderer crash caused by stale references to the old home-page workflow buttons. The crash stopped the rest of the interface from initialising, which left the app unresponsive and Trimline Engine showing as disconnected.
+- Wired the Home measure-change-compare cards to the selected game's Tests and Driver settings panes, and replaced the last leftover "Intel PresentMon" badge with SkyTune Capture.
+- Added an in-game SkyTune Capture menu. Press Insert during a recording session to show or hide a topmost overlay with the warm-up countdown, recording progress, live FPS, and Start now, Cancel and Hide controls. The controller now waits for the hook's completion signal, and cancelling from the menu returns the app to idle.
+- SkyTune Capture 1.1.0: rebuilt hook and controller with the in-game menu; the app and permission helper verify the new SHA-256 hashes.
+- SkyTune Setup now removes older `.previous-*` backup folders after a successful install (keeping the newest), and SkyTune Uninstall removes them too.
+- SkyTune Setup detects a running SkyTune and offers to close it before installing, checks for at least 700 MB free on the target drive, writes `%LOCALAPPDATA%\SkyTune\setup.log`, and shows Repair wording when the same version is already installed.
+- SkyTune Setup, SkyTune Capture and SkyTune Uninstall now carry the SkyTune icon and 3.6.0 Windows version information.
+- Fixed the missing window icon warning in the packaged app.
+
 ## v3.5.1 — 2026-12-24
 
 - Replaced the bundled Intel PresentMon recorder with SkyTune Capture, SkyTune's own in-game frame-time recorder. A small hook DLL measures the game's own Present calls on DirectX 9, 11 and 12 swap chains without administrator rights or game-file changes; the controller and hook are SHA-256 verified before every recording.

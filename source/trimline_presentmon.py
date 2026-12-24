@@ -15,9 +15,9 @@ from trimline_capture_access import ElevatedRecorder
 from trimline_games import process_name
 from trimline_bottleneck import summarize_timings
 
-VERSION = "1.0.0"
-SHA256 = "5597a3d04adb94d73ccf46db76fc4103baeb6277d1bd290cc497198df19b10ea"
-HOOK_SHA256 = "8dd167bde062e40bff85ea2fee117c76c73e811013d3215ef340419c51f5b358"
+VERSION = "1.1.0"
+SHA256 = "6601bca3ba921c44dd0fd3b6c2b54d9247b3db7eb49f6e70fdbd1d919aa58f0a"
+HOOK_SHA256 = "d48ece2e6413e237bf6c87dc9c8d20304b64fcc2e7f1cfdd1ab871f8e52b99ba"
 PROCESSES = {"2020": "FlightSimulator.exe", "2024": "FlightSimulator2024.exe"}
 DURATIONS = (30, 60, 90)
 DELAY = 8
@@ -196,6 +196,8 @@ class PresentMon:
             if code == 5 or "access is denied" in diagnostic or "access denied" in diagnostic or "0x80070005" in diagnostic:
                 self.permission_needed = True
                 return {"state": "permission_required", "installed": True}
+            if code == 2:
+                return {"state": "idle", "installed": self.binary.is_file()}
             if code != 0:
                 raise ValueError("SkyTune Capture could not finish the recording. Check that the selected game is running and try again.")
             metrics = frame_summary(job["folder"] / "frames.csv", job["process"], job["seconds"], job.get('process_id'))

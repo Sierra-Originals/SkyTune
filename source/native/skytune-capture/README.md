@@ -2,8 +2,20 @@
 
 SkyTune's own in-game frame-time recorder. It replaces the bundled Intel PresentMon console tool with two small native binaries built from the source in this folder:
 
-- `SkyTuneHook.dll` — injected into the game process. It hooks `IDXGISwapChain::Present` / `Present1` (DirectX 10, 11 and 12) and `IDirect3DDevice9::Present` (DirectX 9) and writes a PresentMon-compatible CSV.
-- `SkyTunePresentMon.exe` — the controller. It finds the selected game process, writes `SkyTuneHook.cfg` next to the DLL, injects the hook with `CreateRemoteThread(LoadLibraryW)`, waits for the recording window and exits.
+- `SkyTuneHook.dll` — injected into the game process. It hooks `IDXGISwapChain::Present` / `Present1` (DirectX 10, 11 and 12) and `IDirect3DDevice9::Present` (DirectX 9), writes a PresentMon-compatible CSV, and runs the in-game menu overlay.
+- `SkyTunePresentMon.exe` — the controller. It finds the selected game process, writes `SkyTuneHook.cfg` next to the DLL, injects the hook with `CreateRemoteThread(LoadLibraryW)`, waits for the hook's `done` marker (or cancel) and exits.
+
+## In-game menu
+
+During a recording session the hook creates a small topmost overlay window. Press **Insert** in the game to show or hide it. The menu shows:
+
+- the warm-up countdown or recording progress and frame count;
+- the live presented FPS;
+- **Start now** — skip the remaining warm-up and start recording immediately;
+- **Cancel** — stop the session and return SkyTune to idle (the controller exits with code 2);
+- **Hide** — hide the menu until Insert is pressed again.
+
+The menu is shown briefly when the hook loads and hides automatically when recording starts unless you opened it with Insert. It works in windowed and borderless games; exclusive fullscreen games may cover it. The overlay does not take focus from the game.
 
 No administrator rights are needed when SkyTune and the game run at the same privilege level. The existing `SkyTuneCapture.exe` Go helper runs the same controller elevated when a game requires it.
 
@@ -16,7 +28,7 @@ SkyTunePresentMon.exe --process <name> | --process-id <pid>
                       [--dll <path to SkyTuneHook.dll>]
 ```
 
-`--delay` defaults to 8 seconds and `--seconds` to 30. SkyTune uses 30, 60 or 90 second recordings. The controller writes `capture.log` diagnostics to stdout/stderr; the hook writes `hook.log` and `frames.csv` in the capture folder. Creating a `cancel` file in the capture folder stops the recording.
+`--delay` defaults to 8 seconds and `--seconds` to 30. SkyTune uses 30, 60 or 90 second recordings. The controller writes `capture.log` diagnostics to stdout/stderr; the hook writes `hook.log` and `frames.csv` in the capture folder. Creating a `cancel` file in the capture folder stops the recording. The hook writes a `done` marker when recording finishes or is cancelled; the controller exits 0 on completion, 2 on cancel, 5 on access denied and 6 when the game closes or returns no data.
 
 ## CSV
 

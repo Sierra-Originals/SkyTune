@@ -70,7 +70,7 @@ async function renderGameDetail(reset = false) {
     gameDesk.capture = null; el('game-test-name').value = ''; el('game-test-scene').value = ''; el('game-test-settings').value = '';
     el('game-capture-result').hidden = true; el('game-capture-progress').hidden = true;
     frameGraph('game-frame-graph', []);
-    el('game-record-status').textContent = 'Eight seconds to switch back to your game before recording starts.';
+    el('game-record-status').textContent = 'Eight seconds to switch back to your game before recording starts. Press Insert in-game for the SkyTune Capture menu.';
     el('game-record-elevated').hidden = true;
   }
   await loadGameTests();

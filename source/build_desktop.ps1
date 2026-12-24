@@ -110,8 +110,9 @@ try {
     } finally {
         Pop-Location
     }
-    & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]])' $uninstaller $icon
-    if ($LASTEXITCODE -ne 0) { throw 'Could not add the icon to the uninstaller.' }
+    $uninstallMetadata = Join-Path $PSScriptRoot 'assets\uninstall_version_info.txt'
+    & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; from PyInstaller.utils.win32 import versioninfo; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]]); versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[3]))' $uninstaller $icon $uninstallMetadata
+    if ($LASTEXITCODE -ne 0) { throw 'Could not add the icon and version information to the uninstaller.' }
     Sign-ReleaseBinary $uninstaller
     $captureMetadata = Join-Path $PSScriptRoot 'assets\capture_version_info.txt'
     & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; from PyInstaller.utils.win32 import versioninfo; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]]); versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[3]))' $captureHelper $icon $captureMetadata

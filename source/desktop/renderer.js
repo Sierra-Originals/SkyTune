@@ -203,7 +203,6 @@ function refreshControls() {
   el('home-tune').disabled ||= !state.selected;
   el('home-advisor').disabled ||= !state.selected;
   el('home-tests').disabled ||= !state.selected;
-  for (const id of ['home-record', 'home-review', 'home-compare']) el(id).disabled ||= !state.selected;
   el('home-backups').disabled ||= !state.selected;
   el('home-undo').disabled ||= state.undo !== state.selected || !state.undo;
   if (el('preview-creator')) el('preview-creator').disabled ||= !el('creator').value || !state.selected || creatorEdition !== '2024';
@@ -1171,7 +1170,7 @@ function showCapture(next, note = '') {
   el('capture-elevated').hidden = next.state !== 'permission_required';
   el('capture-result').hidden = !ready;
   const status = el('capture-status');
-  let text = 'Load into a flight. You’ll have 8 seconds to switch back to MSFS.';
+  let text = 'Load into a flight. You’ll have 8 seconds to switch back to MSFS. Press Insert in-game for the SkyTune Capture menu.';
   if (recording) {
     progress.max = next.duration;
     progress.value = Math.max(0, next.elapsed - next.delay);
@@ -1755,13 +1754,20 @@ el('home-tool-stat').onclick = () => navigate('tools');
 el('home-tune').onclick = () => navigate('optimiser');
 el('home-advisor').onclick = () => navigate('advisor');
 el('home-tests').onclick = () => navigate('flights');
-el('home-record').onclick = () => navigate('flights');
-el('home-review').onclick = () => navigate('optimiser');
-el('home-compare').onclick = () => perform(async () => {
-  showPage('flights');
-  await showFlightTests();
-  el('test-compare-title').scrollIntoView({block: 'start'});
-});
+function openGameWorkflow(pane, target) {
+  return perform(async () => {
+    showPage('games');
+    await refreshPageData();
+    if (!gameDesk.items.length) { el('games-add').focus(); return; }
+    selectGamePane(pane, false);
+    const control = el(target);
+    control.focus({preventScroll: true});
+    control.scrollIntoView({block: 'center', behavior: 'smooth'});
+  });
+}
+el('home-workflow-0').onclick = () => openGameWorkflow('tests', 'game-test-name');
+el('home-workflow-1').onclick = () => openGameWorkflow('driver', 'game-driver-read');
+el('home-workflow-2').onclick = () => openGameWorkflow('tests', 'game-compare');
 el('home-backups').onclick = () => navigate('backups');
 el('refresh-home').onclick = () => perform(showHome, 'Checking your simulator…');
 el('home-check-pc').onclick = () => perform(async () => { showHardware(await api.hardware(true)); message('Hardware check refreshed.'); }, 'Checking your PC…');

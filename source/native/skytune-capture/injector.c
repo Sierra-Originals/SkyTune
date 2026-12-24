@@ -137,6 +137,9 @@ static int wait_capture(DWORD pid, const wchar_t *folder, int delay, int seconds
     wchar_t cancel[MAX_PATH_W];
     _snwprintf(cancel, MAX_PATH_W, L"%ls\\cancel", folder);
     cancel[MAX_PATH_W - 1] = 0;
+    wchar_t done[MAX_PATH_W];
+    _snwprintf(done, MAX_PATH_W, L"%ls\\done", folder);
+    done[MAX_PATH_W - 1] = 0;
     while (elapsed < total_ms) {
         Sleep(250);
         elapsed += 250;
@@ -145,6 +148,10 @@ static int wait_capture(DWORD pid, const wchar_t *folder, int delay, int seconds
             fwprintf(stderr, L"cancelled\n");
             if (proc) CloseHandle(proc);
             return 2;
+        }
+        if (GetFileAttributesW(done) != INVALID_FILE_ATTRIBUTES) {
+            if (proc) CloseHandle(proc);
+            return 0;
         }
         if (proc) {
             DWORD code = 0;

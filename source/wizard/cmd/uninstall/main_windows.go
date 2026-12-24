@@ -34,6 +34,7 @@ func main() {
 		args = args[:len(args)-1]
 	}
 	if err := run(args, quiet); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		if !quiet {
 			messageBox("SkyTune couldn’t finish uninstalling.\n\n"+err.Error(), 0x10)
 		}
@@ -204,7 +205,29 @@ func uninstall(folder, expectedID string) error {
 	}
 	root.Close()
 	_ = os.Remove(folder) // Only removes a now-empty install folder.
+	removeBackups(folder)
 	return nil
+}
+
+// removeBackups removes installer-created previous-version folders beside the install folder.
+func removeBackups(folder string) {
+	parent := filepath.Dir(folder)
+	prefix := filepath.Base(folder) + ".previous-"
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), prefix) {
+			continue
+		}
+		backup := filepath.Join(parent, entry.Name())
+		manifest, err := installstate.Read(backup)
+		if err != nil || manifest.App != "SkyTune" {
+			continue
+		}
+		_ = os.RemoveAll(backup)
+	}
 }
 
 func removeFile(root *os.Root, file string) error {

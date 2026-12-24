@@ -31,7 +31,7 @@ Screenshot uses controlled test data. Actual game measurements depend on the ren
 
 ## Compatibility
 
-Any selectable Windows gameplay EXE can be added. Recording uses SkyTune Capture, a small in-game hook that works without administrator rights for same-user games and supports DirectX 9, 11 and 12. Protected games and some launchers may hide their gameplay EXE or block the hook. Do not change WindowsApps permissions. New or unknown launcher metadata can be handled through manual EXE selection.
+Any selectable Windows gameplay EXE can be added. Recording uses SkyTune Capture, a small in-game hook that works without administrator rights for same-user games and supports DirectX 9, 11 and 12. Press Insert in-game to open the SkyTune Capture menu with the warm-up countdown, recording progress, live FPS and Start now, Cancel and Hide controls. Protected games and some launchers may hide their gameplay EXE or block the hook. Do not change WindowsApps permissions. New or unknown launcher metadata can be handled through manual EXE selection.
 
 Measurements describe application presents, not final displayed or generated FPS. Repeat comparable scenes and warm up shader caches before drawing conclusions. No universal FPS improvement is promised.
 
