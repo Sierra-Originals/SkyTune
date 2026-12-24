@@ -350,6 +350,8 @@ async function scan() {
     if (radio) radio.checked = true;
   }
   el('settings-version').textContent = `SkyTune ${info.version} · Created by Sierra Originals · Electron desktop · Trimline Engine`;
+  const railVersion = el('rail-version');
+  if (railVersion) railVersion.textContent = `v${info.version}`;
   if (openingDesk) {openingDesk = false; showPage(startPageChoice());}
   await refreshPageData();
   message(state.page === 'games' || state.selected ? '' : 'Browse for UserCfg.opt, or launch Flight Simulator once and quit normally.');
