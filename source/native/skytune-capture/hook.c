@@ -65,6 +65,8 @@ static volatile LONG g_last_frame_us = 0;
 static ULONGLONG g_overlay_shown_tick = 0;
 static ULONGLONG g_done_tick = 0;
 static int g_insert_down = 0;
+static int g_combo_down = 0;
+static int g_christmas = 0;
 static HFONT g_overlay_title_font = NULL;
 static HFONT g_overlay_text_font = NULL;
 static HFONT g_overlay_small_font = NULL;
@@ -100,6 +102,17 @@ static void read_config(void)
     g_seconds = GetPrivateProfileIntW(L"capture", L"seconds", 30, cfg);
     if (g_delay < 0) g_delay = 0;
     if (g_seconds < 1) g_seconds = 1;
+    wchar_t theme[32];
+    GetPrivateProfileStringW(L"capture", L"theme", L"auto", theme, 32, cfg);
+    if (_wcsicmp(theme, L"off") == 0) {
+        g_christmas = 0;
+    } else if (_wcsicmp(theme, L"christmas") == 0) {
+        g_christmas = 1;
+    } else {
+        SYSTEMTIME st;
+        GetLocalTime(&st);
+        g_christmas = st.wMonth == 12;
+    }
 }
 
 static void open_outputs(void)
@@ -153,11 +166,15 @@ static void record_frame(void *swapchain, LARGE_INTEGER start, LARGE_INTEGER sto
         hook_log(L"first present swapchain=%p ready=%ld", swapchain, g_ready);
     }
     int insert_down = (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0;
-    if (insert_down && !g_insert_down) {
+    int combo_down = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 &&
+                     (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0 &&
+                     (GetAsyncKeyState('O') & 0x8000) != 0;
+    if ((insert_down && !g_insert_down) || (combo_down && !g_combo_down)) {
         HWND overlay = (HWND)g_overlay_hwnd;
         if (overlay) PostMessageW(overlay, WM_APP_TOGGLE, 0, 0);
     }
     g_insert_down = insert_down;
+    g_combo_down = combo_down;
     if (!g_ready || g_done) return;
     EnterCriticalSection(&g_lock);
     if (g_done || !g_csv) {
@@ -272,14 +289,98 @@ static void overlay_fps_text(wchar_t *buffer, int size)
     buffer[size - 1] = 0;
 }
 
+static void overlay_fill_round_rect(HDC dc, int left, int top, int right, int bottom, int radius, COLORREF color)
+{
+    HBRUSH brush = CreateSolidBrush(color);
+    HGDIOBJ old_brush = SelectObject(dc, brush);
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    RoundRect(dc, left, top, right, bottom, radius, radius);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(brush);
+}
+
+static void overlay_draw_santa_hat(HDC dc, int x, int y)
+{
+    POINT hat[5] = { {x, y + 18}, {x + 4, y + 8}, {x + 14, y + 2}, {x + 24, y + 10}, {x + 26, y + 18} };
+    HBRUSH red = CreateSolidBrush(RGB(230, 57, 70));
+    HGDIOBJ old_brush = SelectObject(dc, red);
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    Polygon(dc, hat, 5);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(red);
+    overlay_fill_round_rect(dc, x - 2, y + 16, x + 28, y + 23, 6, RGB(255, 255, 255));
+    HBRUSH white = CreateSolidBrush(RGB(255, 255, 255));
+    old_brush = SelectObject(dc, white);
+    old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    Ellipse(dc, x + 22, y, x + 31, y + 9);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(white);
+}
+
+static void overlay_draw_tree(HDC dc, int x, int y)
+{
+    SelectObject(dc, g_overlay_small_font);
+    SetTextColor(dc, RGB(255, 209, 102));
+    TextOutW(dc, x + 8, y, L"★", 1);
+    POINT t1[3] = { {x + 12, y + 6}, {x + 4, y + 18}, {x + 20, y + 18} };
+    POINT t2[3] = { {x + 12, y + 13}, {x + 1, y + 27}, {x + 23, y + 27} };
+    POINT t3[3] = { {x + 12, y + 21}, {x - 2, y + 36}, {x + 26, y + 36} };
+    HBRUSH green = CreateSolidBrush(RGB(47, 158, 99));
+    HGDIOBJ old_brush = SelectObject(dc, green);
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    Polygon(dc, t1, 3);
+    Polygon(dc, t2, 3);
+    Polygon(dc, t3, 3);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(green);
+    HBRUSH trunk = CreateSolidBrush(RGB(139, 90, 43));
+    old_brush = SelectObject(dc, trunk);
+    Rectangle(dc, x + 10, y + 36, x + 15, y + 41);
+    SelectObject(dc, old_brush);
+    DeleteObject(trunk);
+}
+
+static void overlay_draw_snow(HDC dc)
+{
+    static const int xs[] = { 12, 48, 92, 140, 188, 236, 284, 320, 70, 260 };
+    static const int ys[] = { 8, 28, 12, 34, 6, 30, 14, 26, 44, 46 };
+    ULONGLONG tick = GetTickCount64() / 450;
+    for (int i = 0; i < 10; i++) {
+        int bright = ((tick + i) % 3) != 0;
+        HBRUSH brush = CreateSolidBrush(bright ? RGB(255, 255, 255) : RGB(120, 150, 170));
+        HGDIOBJ old_brush = SelectObject(dc, brush);
+        HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+        Ellipse(dc, xs[i], ys[i], xs[i] + 3, ys[i] + 3);
+        SelectObject(dc, old_pen);
+        SelectObject(dc, old_brush);
+        DeleteObject(brush);
+    }
+}
+
+static void overlay_draw_stripe(HDC dc, int width)
+{
+    COLORREF colors[5] = { RGB(255, 92, 92), RGB(255, 209, 102), RGB(61, 220, 132), RGB(96, 165, 250), RGB(255, 138, 92) };
+    int segment = width / 5;
+    for (int i = 0; i < 5; i++) {
+        RECT stripe = { i * segment, 0, (i + 1) * segment, 4 };
+        HBRUSH brush = CreateSolidBrush(colors[i]);
+        FillRect(dc, &stripe, brush);
+        DeleteObject(brush);
+    }
+}
+
 static void overlay_paint(HWND hwnd, HDC dc)
 {
     RECT client;
     GetClientRect(hwnd, &client);
-    HBRUSH background = CreateSolidBrush(RGB(11, 21, 37));
+    HBRUSH background = CreateSolidBrush(g_christmas ? RGB(12, 28, 24) : RGB(11, 21, 37));
     FillRect(dc, &client, background);
     DeleteObject(background);
-    HPEN border = CreatePen(PS_SOLID, 1, RGB(56, 189, 248));
+    HPEN border = CreatePen(PS_SOLID, 1, g_christmas ? RGB(255, 209, 102) : RGB(56, 189, 248));
     HGDIOBJ old_pen = SelectObject(dc, border);
     HGDIOBJ old_brush = SelectObject(dc, GetStockObject(NULL_BRUSH));
     Rectangle(dc, 0, 0, client.right, client.bottom);
@@ -287,19 +388,25 @@ static void overlay_paint(HWND hwnd, HDC dc)
     SelectObject(dc, old_pen);
     DeleteObject(border);
     SetBkMode(dc, TRANSPARENT);
+    if (g_christmas) {
+        overlay_draw_stripe(dc, client.right);
+        overlay_draw_snow(dc);
+        overlay_draw_santa_hat(dc, 16, 8);
+        overlay_draw_tree(dc, 300, 10);
+    }
     SelectObject(dc, g_overlay_title_font);
-    SetTextColor(dc, RGB(255, 255, 255));
-    RECT title = {16, 12, client.right - 16, 36};
+    SetTextColor(dc, g_christmas ? RGB(255, 224, 138) : RGB(255, 255, 255));
+    RECT title = { g_christmas ? 54 : 16, 12, client.right - 16, 36 };
     DrawTextW(dc, L"SkyTune Capture", -1, &title, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     wchar_t status[128];
     overlay_status_text(status, 128);
     SelectObject(dc, g_overlay_text_font);
-    SetTextColor(dc, RGB(203, 213, 225));
+    SetTextColor(dc, g_christmas ? RGB(237, 243, 250) : RGB(203, 213, 225));
     RECT status_rect = {16, 40, client.right - 16, 64};
     DrawTextW(dc, status, -1, &status_rect, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     wchar_t fps[64];
     overlay_fps_text(fps, 64);
-    SetTextColor(dc, RGB(125, 211, 252));
+    SetTextColor(dc, g_christmas ? RGB(255, 209, 102) : RGB(125, 211, 252));
     RECT fps_rect = {16, 64, client.right - 16, 86};
     DrawTextW(dc, fps, -1, &fps_rect, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     LONG phase = g_phase;
@@ -310,7 +417,16 @@ static void overlay_paint(HWND hwnd, HDC dc)
     for (int i = 0; i < 3; i++) {
         RECT button = { x, y, x + width, y + height };
         g_overlay_buttons[i] = button;
-        COLORREF fill = enabled[i] ? (g_overlay_hover == i ? RGB(56, 189, 248) : RGB(30, 58, 95)) : RGB(30, 41, 59);
+        COLORREF fill;
+        if (!enabled[i]) {
+            fill = RGB(30, 41, 59);
+        } else if (g_christmas) {
+            if (i == 0) fill = g_overlay_hover == i ? RGB(61, 220, 132) : RGB(47, 158, 99);
+            else if (i == 1) fill = g_overlay_hover == i ? RGB(255, 92, 92) : RGB(185, 28, 44);
+            else fill = g_overlay_hover == i ? RGB(51, 65, 85) : RGB(30, 41, 59);
+        } else {
+            fill = g_overlay_hover == i ? RGB(56, 189, 248) : RGB(30, 58, 95);
+        }
         HBRUSH brush = CreateSolidBrush(fill);
         FillRect(dc, &button, brush);
         DeleteObject(brush);
@@ -320,9 +436,10 @@ static void overlay_paint(HWND hwnd, HDC dc)
         x += width + gap;
     }
     SelectObject(dc, g_overlay_small_font);
-    SetTextColor(dc, RGB(148, 163, 184));
+    SetTextColor(dc, g_christmas ? RGB(255, 209, 102) : RGB(148, 163, 184));
     RECT hint = {16, 136, client.right - 16, 156};
-    DrawTextW(dc, L"Press Insert to show or hide this menu", -1, &hint, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
+    DrawTextW(dc, g_christmas ? L"Merry Christmas · Insert or Ctrl+Shift+O" : L"Press Insert or Ctrl+Shift+O to show or hide this menu",
+              -1, &hint, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
 }
 
 typedef struct {

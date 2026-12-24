@@ -18,7 +18,7 @@ import (
 
 const (
 	injectorHash = "6601bca3ba921c44dd0fd3b6c2b54d9247b3db7eb49f6e70fdbd1d919aa58f0a"
-	hookHash     = "d48ece2e6413e237bf6c87dc9c8d20304b64fcc2e7f1cfdd1ab871f8e52b99ba"
+	hookHash     = "440e9db5a353307932f90833c4e0682fc16c3008320b4114a57d9cc8a8529e24"
 )
 
 func validProcess(value string) bool {

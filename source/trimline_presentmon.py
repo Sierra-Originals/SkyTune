@@ -15,9 +15,9 @@ from trimline_capture_access import ElevatedRecorder
 from trimline_games import process_name
 from trimline_bottleneck import summarize_timings
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 SHA256 = "6601bca3ba921c44dd0fd3b6c2b54d9247b3db7eb49f6e70fdbd1d919aa58f0a"
-HOOK_SHA256 = "d48ece2e6413e237bf6c87dc9c8d20304b64fcc2e7f1cfdd1ab871f8e52b99ba"
+HOOK_SHA256 = "440e9db5a353307932f90833c4e0682fc16c3008320b4114a57d9cc8a8529e24"
 PROCESSES = {"2020": "FlightSimulator.exe", "2024": "FlightSimulator2024.exe"}
 DURATIONS = (30, 60, 90)
 DELAY = 8

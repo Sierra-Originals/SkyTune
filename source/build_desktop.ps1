@@ -93,7 +93,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Electron Forge packaging failed.' }
     $app = Join-Path $env:SKYTUNE_FORGE_OUT 'SkyTune-win32-x64'
     $capture = Join-Path $PSScriptRoot 'vendor\skytune-capture'
-    & $Python -c 'from hashlib import file_digest; from trimline_presentmon import SHA256, HOOK_SHA256, bundled_executable, bundled_hook; ok = lambda p, h: file_digest(p.open("rb"), "sha256").hexdigest() == h; raise SystemExit(not (ok(bundled_executable(), SHA256) and ok(bundled_hook(), HOOK_SHA256)))'
+    $verifyCapture = @'
+from hashlib import file_digest
+from trimline_presentmon import SHA256, HOOK_SHA256, bundled_executable, bundled_hook
+ok = lambda p, h: file_digest(p.open("rb"), "sha256").hexdigest() == h
+raise SystemExit(not (ok(bundled_executable(), SHA256) and ok(bundled_hook(), HOOK_SHA256)))
+'@
+    $verifyCapture | & $Python -
     if ($LASTEXITCODE -ne 0) { throw 'The bundled SkyTune Capture binaries could not be verified.' }
     $captureTarget = New-Item -ItemType Directory -Path (Join-Path $app 'resources\capture')
     Copy-Item -LiteralPath (Join-Path $capture 'SkyTunePresentMon.exe'), (Join-Path $capture 'SkyTuneHook.dll') -Destination $captureTarget.FullName
@@ -135,7 +141,7 @@ try {
     & $Python -c 'import sys; from PyInstaller.utils.win32 import versioninfo; versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[2]))' $setup $metadata
     if ($LASTEXITCODE -ne 0) { throw 'Could not add Windows version information to the Go installer.' }
     Sign-ReleaseBinary $setup
-    [IO.File]::Move($setup, (Join-Path $dist 'SkyTuneSetup.exe'), $true)
+    Move-Item -LiteralPath $setup -Destination (Join-Path $dist 'SkyTuneSetup.exe') -Force
     $status = if ($signingOptions.Count) { 'signed and verified' } else { 'unsigned' }
     Write-Output "Built dist\SkyTuneSetup.exe ($status)"
 } finally {

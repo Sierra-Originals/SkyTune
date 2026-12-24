@@ -7,13 +7,15 @@ SkyTune's own in-game frame-time recorder. It replaces the bundled Intel Present
 
 ## In-game menu
 
-During a recording session the hook creates a small topmost overlay window. Press **Insert** in the game to show or hide it. The menu shows:
+During a recording session the hook creates a small topmost overlay window. Press **Insert** or **Ctrl+Shift+O** in the game to show or hide it. The menu shows:
 
 - the warm-up countdown or recording progress and frame count;
 - the live presented FPS;
 - **Start now** — skip the remaining warm-up and start recording immediately;
 - **Cancel** — stop the session and return SkyTune to idle (the controller exits with code 2);
-- **Hide** — hide the menu until Insert is pressed again.
+- **Hide** — hide the menu until Insert or Ctrl+Shift+O is pressed again.
+
+In December (or when `theme=christmas` is set in `SkyTuneHook.cfg`) the menu uses the Christmas theme: an evergreen panel with a gold border, a Santa hat over the title, a small tree, snow dots, a festive top stripe and green/red/gold buttons. Set `theme=off` to force the standard dark theme; `theme=auto` is the default.
 
 The menu is shown briefly when the hook loads and hides automatically when recording starts unless you opened it with Insert. It works in windowed and borderless games; exclusive fullscreen games may cover it. The overlay does not take focus from the game.
 
