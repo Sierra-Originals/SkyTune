@@ -302,6 +302,20 @@ static void overlay_fill_round_rect(HDC dc, int left, int top, int right, int bo
 
 static void overlay_draw_santa_hat(HDC dc, int x, int y)
 {
+    int saved = SaveDC(dc);
+    SetGraphicsMode(dc, GM_ADVANCED);
+    const double c = 0.9396926208;
+    const double s = 0.3420201433;
+    double px = x + 13.0;
+    double py = y + 20.0;
+    XFORM xf;
+    xf.eM11 = (FLOAT)c;
+    xf.eM12 = (FLOAT)s;
+    xf.eM21 = (FLOAT)-s;
+    xf.eM22 = (FLOAT)c;
+    xf.eDx = (FLOAT)(px - c * px + s * py);
+    xf.eDy = (FLOAT)(py - s * px - c * py);
+    SetWorldTransform(dc, &xf);
     POINT hat[5] = { {x, y + 18}, {x + 4, y + 8}, {x + 14, y + 2}, {x + 24, y + 10}, {x + 26, y + 18} };
     HBRUSH red = CreateSolidBrush(RGB(230, 57, 70));
     HGDIOBJ old_brush = SelectObject(dc, red);
@@ -318,6 +332,7 @@ static void overlay_draw_santa_hat(HDC dc, int x, int y)
     SelectObject(dc, old_pen);
     SelectObject(dc, old_brush);
     DeleteObject(white);
+    RestoreDC(dc, saved);
 }
 
 static void overlay_draw_tree(HDC dc, int x, int y)

@@ -1479,10 +1479,12 @@ summary { cursor: pointer; }
   content: ""; position: absolute; z-index: 3; pointer-events: none;
   background: url('santa-hat.svg') center / contain no-repeat;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+  transform: rotate(22deg);
+  transform-origin: 50% 100%;
 }
-:root[data-season="christmas"] .brand::before { width: 34px; height: 27px; left: 22px; top: -6px; }
-:root[data-season="christmas"] .welcome-brand::before { width: 32px; height: 26px; left: 18px; top: -9px; }
-:root[data-season="christmas"] .tour-brand::before { width: 34px; height: 27px; left: 20px; top: -10px; }
+:root[data-season="christmas"] .brand::before { width: 34px; height: 27px; left: 20px; top: -8px; }
+:root[data-season="christmas"] .welcome-brand::before { width: 32px; height: 26px; left: 16px; top: -10px; }
+:root[data-season="christmas"] .tour-brand::before { width: 34px; height: 27px; left: 18px; top: -11px; }
 
 /* Game Tuning Profiles */
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; }
