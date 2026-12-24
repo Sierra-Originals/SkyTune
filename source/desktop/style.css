@@ -1228,27 +1228,169 @@ summary { cursor: pointer; }
 .shortcut-list kbd { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
 .shortcut-list span { color: var(--muted); text-align: right; }
 
-/* Seasonal skin: December snowfall, a garland in the sidebar and a festive accent.
+/* Seasonal skin: December snowfall, a garland and fairy lights, and a festive accent.
    It only recolours the interface and never touches game or simulator files. */
-:root { --season-snow: 1; --season-accent: #ff5c5c; --season-green: #37c47a; }
-:root[data-season="christmas"] { --season-accent: #ff6b6b; --season-green: #3ddc84; }
-.snow-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; opacity: .85; }
-.snow-layer span { position: absolute; top: -8vh; display: block; color: #ffffff; font-size: 12px; line-height: 1; opacity: .55; animation: snow-fall linear infinite; }
+:root { --season-accent: #ff5c5c; --season-green: #3ddc84; --season-gold: #ffd166; }
+:root[data-season="christmas"] {
+  --season-accent: #ff6b6b;
+  --season-green: #3ddc84;
+  --season-gold: #ffd166;
+  --accent: #ffd166;
+  --accent-bright: #ffe08a;
+  --accent-ink: #2a1600;
+  --action: #ff7a59;
+  --action-ink: #2a0a0a;
+  --line-strong: #ffd166;
+}
+.snow-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.snow-layer span {
+  position: absolute; top: -12vh; display: block; line-height: 1;
+  color: #fff; opacity: var(--opacity, .6);
+  font-size: var(--size, 12px);
+  filter: blur(var(--blur, 0px));
+  animation: snow-fall var(--duration, 12s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+.snow-layer span.near { z-index: 2; }
+.snow-layer span.sparkle {
+  color: #ffe08a;
+  text-shadow: 0 0 10px rgba(255, 209, 102, .9);
+  animation: snow-fall var(--duration, 12s) linear var(--delay, 0s) infinite,
+             snow-twinkle var(--twinkle, 2.2s) ease-in-out var(--delay, 0s) infinite alternate;
+}
 @keyframes snow-fall {
-  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
-  100% { transform: translate3d(18px, 110vh, 0) rotate(360deg); }
+  0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--drift, 18px), 52vh, 0) rotate(180deg); }
+  100% { transform: translate3d(calc(var(--drift, 18px) * -0.6), 112vh, 0) rotate(360deg); }
 }
-@media (prefers-reduced-motion: reduce) { .snow-layer { display: none; } }
-:root[data-season="christmas"] .sidebar { background-image: linear-gradient(180deg, #10231f, #0b1220 62%); }
+@keyframes snow-twinkle { from { opacity: .2; } to { opacity: .95; } }
+@media (prefers-reduced-motion: reduce) {
+  .snow-layer { display: none; }
+  .season-garland .bulb, .season-lights span, .brand::after { animation: none !important; }
+}
+
+/* Sidebar garland, greeting and evergreen tint */
+:root[data-season="christmas"] .sidebar {
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(255, 209, 102, .14), transparent 62%),
+    linear-gradient(180deg, #0f2a22 0%, #0c1c1c 48%, #0b1220 100%);
+  border-right-color: rgba(255, 209, 102, .22);
+}
+:root[data-season="christmas"] .brand { padding-bottom: 14px; }
 :root[data-season="christmas"] .brand::after {
-  content: "❄"; margin-left: auto; font-size: 14px; color: var(--season-accent); opacity: .85;
+  content: "❄"; margin-left: auto; font-size: 16px; color: #ffe08a;
+  text-shadow: 0 0 10px rgba(255, 209, 102, .85);
+  animation: snow-twinkle 2.6s ease-in-out infinite alternate;
 }
-:root[data-season="christmas"] .nav.current { box-shadow: inset 2px 0 0 var(--season-accent); }
-:root[data-season="christmas"] .button.primary { background: linear-gradient(115deg, #ff6b6b, #ffa24a); border-color: #ff8a6b; }
+.season-garland {
+  position: relative; display: flex; align-items: flex-start; justify-content: space-between;
+  height: 26px; margin: -10px 4px 4px; padding: 0 8px; pointer-events: none;
+}
+.season-garland::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 12px;
+  border-bottom: 2px solid rgba(255, 209, 102, .55);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.season-garland .bulb {
+  position: relative; width: 9px; height: 13px; margin-top: 8px;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 35% 28%, #fff 0 14%, var(--c, #ff5c5c) 42%, #1b1b1b 100%);
+  box-shadow: 0 0 8px var(--c, #ff5c5c), 0 0 16px rgba(255, 209, 102, .25);
+  animation: bulb-glow 2.4s ease-in-out var(--d, 0s) infinite alternate;
+}
+@keyframes bulb-glow {
+  from { filter: brightness(.82); box-shadow: 0 0 5px var(--c, #ff5c5c); }
+  to { filter: brightness(1.3); box-shadow: 0 0 14px var(--c, #ff5c5c), 0 0 22px rgba(255, 209, 102, .35); }
+}
+.season-greeting {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 4px 10px; padding: 8px 10px;
+  border: 1px solid rgba(255, 209, 102, .22); border-radius: 9px;
+  background: linear-gradient(90deg, rgba(255, 92, 92, .12), rgba(61, 220, 132, .08));
+  color: #ffe08a; font-size: 11px; letter-spacing: .04em; text-align: center;
+  text-shadow: 0 0 10px rgba(255, 209, 102, .35);
+}
+.season-greeting span { color: #ff8a5c; font-size: 12px; }
+.season-greeting strong { font-weight: 600; }
+
+/* Fairy lights along the top of the main area */
+.season-lights {
+  position: fixed; top: 0; left: 232px; right: 0; height: 7px; z-index: 55;
+  display: flex; justify-content: space-around; align-items: flex-start;
+  pointer-events: none;
+}
+.season-lights span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--c, #ffd166);
+  box-shadow: 0 0 8px var(--c, #ffd166), 0 0 16px rgba(255, 209, 102, .35);
+  animation: bulb-glow 2.2s ease-in-out var(--d, 0s) infinite alternate;
+}
+@media (max-width: 1050px) { .season-lights { left: 184px; } }
+
+/* Festive accents */
+:root[data-season="christmas"] .topbar {
+  border-bottom-color: rgba(255, 209, 102, .3);
+  background: rgba(11, 20, 34, .82);
+}
+:root[data-season="christmas"] .topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, transparent, #ff5c5c 12%, #ffd166 30%, #3ddc84 50%, #60a5fa 70%, #ffd166 88%, transparent);
+  opacity: .75; pointer-events: none;
+}
+:root[data-season="christmas"] .nav.current {
+  background: linear-gradient(90deg, rgba(255, 92, 92, .18), rgba(61, 220, 132, .08) 60%, transparent);
+  box-shadow: inset 3px 0 0 #ff5c5c, inset 0 0 0 1px rgba(255, 209, 102, .18);
+  color: #fff;
+}
+:root[data-season="christmas"] .nav.current span:first-child { color: #ffd166; }
+:root[data-season="christmas"] .nav:not(:disabled):hover {
+  background: rgba(255, 209, 102, .08);
+  color: #fff;
+}
+:root[data-season="christmas"] .button.primary {
+  background: linear-gradient(115deg, #ff5c5c 0%, #ff7a59 45%, #ffb347 100%);
+  border-color: #ffd166;
+  color: #2a0a0a;
+  box-shadow: 0 2px 12px rgba(255, 92, 92, .28), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+:root[data-season="christmas"] .button.primary:not(:disabled):hover {
+  background: linear-gradient(115deg, #ff6b6b 0%, #ff8a5c 45%, #ffc15a 100%);
+  border-color: #ffe08a;
+  box-shadow: 0 4px 18px rgba(255, 92, 92, .4), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
 :root[data-season="christmas"] .eyebrow { color: #ffd166; }
-:root[data-season="christmas"] .home-hero { border-color: rgba(255, 107, 107, .55); }
-:root[data-season="christmas"] .panel { border-color: #2f4250; }
-:root[data-season="christmas"] .workflow-card > span { color: #ffd166; }
+:root[data-season="christmas"] .home-hero .eyebrow::before { content: "✦ "; color: #ff8a5c; }
+:root[data-season="christmas"] .home-hero {
+  border-color: rgba(255, 107, 107, .55);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(255, 209, 102, .14), transparent 55%),
+    linear-gradient(110deg, #2a1a22 0%, #12241f 55%, #0d192a 100%);
+  box-shadow: 0 0 0 1px rgba(255, 209, 102, .12), 0 12px 40px rgba(0, 0, 0, .25);
+}
+:root[data-season="christmas"] .panel { border-color: rgba(255, 209, 102, .18); }
+:root[data-season="christmas"] .panel:hover { border-color: rgba(255, 209, 102, .28); }
+:root[data-season="christmas"] .desk-stat {
+  background: linear-gradient(160deg, rgba(255, 92, 92, .08), rgba(18, 31, 48, .95) 45%);
+  border-color: rgba(255, 209, 102, .2);
+}
+:root[data-season="christmas"] .desk-stat:hover:not(:disabled) {
+  background: linear-gradient(160deg, rgba(255, 92, 92, .14), rgba(24, 44, 40, .95) 55%);
+  border-color: rgba(255, 209, 102, .5);
+}
+:root[data-season="christmas"] .desk-stat > small span { color: #ffd166; }
+:root[data-season="christmas"] .workflow-card > span {
+  color: #ffd166; background: rgba(255, 92, 92, .12); border-color: rgba(255, 209, 102, .35);
+}
+:root[data-season="christmas"] .workflow-card.current {
+  border-color: rgba(255, 209, 102, .55);
+  box-shadow: 0 0 0 1px rgba(255, 92, 92, .18), 0 0 18px rgba(255, 209, 102, .08);
+}
+:root[data-season="christmas"] .engine {
+  background: linear-gradient(180deg, rgba(255, 92, 92, .08), rgba(9, 18, 31, .95));
+  border-top-color: rgba(255, 209, 102, .22);
+}
+:root[data-season="christmas"] .engine-dot.connected { background: #3ddc84; box-shadow: 0 0 8px rgba(61, 220, 132, .6); }
+:root[data-season="christmas"] .readiness-pill.all-ready { color: #3ddc84; border-color: rgba(61, 220, 132, .4); }
 
 /* Game Tuning Profiles */
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; }

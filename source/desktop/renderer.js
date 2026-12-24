@@ -1018,57 +1018,114 @@ const SEASONAL = {
 function christmasSeason(now = new Date()) {
   return now >= SEASONAL.start && now <= SEASONAL.end;
 }
+function seasonChoice() {
+  try { return localStorage.getItem('skytune-season') || 'auto'; } catch { return 'auto'; }
+}
+function seasonStatusText() {
+  const stored = seasonChoice();
+  const on = document.documentElement.dataset.season === 'christmas';
+  if (stored === 'auto') return on ? 'Christmas look is on automatically for December.' : 'Christmas look is off; it turns on automatically each December.';
+  return on ? 'Christmas look is on.' : 'Christmas look is off.';
+}
 function applySeason(now = new Date()) {
-  const stored = (() => { try { return localStorage.getItem('skytune-season') || 'auto'; } catch { return 'auto'; } })();
+  const stored = seasonChoice();
   const on = stored === 'christmas' || (stored === 'auto' && christmasSeason(now));
   document.documentElement.dataset.season = on ? 'christmas' : '';
+  if (!on) {
+    for (const selector of ['.snow-layer', '.season-garland', '.season-greeting', '.season-lights']) document.querySelector(selector)?.remove();
+    return on;
+  }
   let layer = document.querySelector('.snow-layer');
-  if (!on) { layer?.remove(); return on; }
   if (!layer) {
     layer = document.createElement('div');
     layer.className = 'snow-layer';
     layer.setAttribute('aria-hidden', 'true');
-    for (let index = 0; index < 26; index += 1) {
+    for (let index = 0; index < 64; index += 1) {
       const flake = document.createElement('span');
-      flake.textContent = index % 4 === 0 ? '❄' : '•';
-      flake.style.left = `${(index * 3.9 + (index % 5) * 2.7) % 100}%`;
-      flake.style.animationDuration = `${9 + (index % 7) * 1.6}s`;
-      flake.style.animationDelay = `${-(index * 0.9)}s`;
-      flake.style.fontSize = `${8 + (index % 5) * 3}px`;
+      const sparkle = index % 9 === 0;
+      const near = index % 7 === 0;
+      flake.textContent = sparkle ? '✦' : index % 4 === 0 ? '❄' : '•';
+      if (sparkle) flake.classList.add('sparkle');
+      if (near) flake.classList.add('near');
+      flake.style.left = `${(index * 17.3 + (index % 7) * 5.1) % 100}%`;
+      flake.style.setProperty('--size', `${near ? 16 + (index % 4) * 4 : 7 + (index % 6) * 2.5}px`);
+      flake.style.setProperty('--duration', `${near ? 7 + (index % 5) * 1.4 : 11 + (index % 8) * 1.8}s`);
+      flake.style.setProperty('--delay', `${-(index * 0.73) % 20}s`);
+      flake.style.setProperty('--drift', `${((index % 9) - 4) * 9}px`);
+      flake.style.setProperty('--opacity', `${near ? 0.35 + (index % 4) * 0.1 : 0.35 + (index % 5) * 0.12}`);
+      flake.style.setProperty('--blur', `${near ? 1.2 + (index % 3) * 0.6 : 0}px`);
+      flake.style.setProperty('--twinkle', `${1.8 + (index % 5) * 0.5}s`);
       layer.append(flake);
     }
     document.body.append(layer);
   }
+  if (!document.querySelector('.season-garland')) {
+    const garland = document.createElement('div');
+    garland.className = 'season-garland';
+    garland.setAttribute('aria-hidden', 'true');
+    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c', '#f472b6'];
+    for (let index = 0; index < 9; index += 1) {
+      const bulb = document.createElement('span');
+      bulb.className = 'bulb';
+      bulb.style.setProperty('--c', colors[index % colors.length]);
+      bulb.style.setProperty('--d', `${(index % 4) * 0.35}s`);
+      garland.append(bulb);
+    }
+    document.querySelector('.sidebar')?.prepend(garland);
+  }
+  if (!document.querySelector('.season-greeting')) {
+    const greeting = document.createElement('div');
+    greeting.className = 'season-greeting';
+    greeting.setAttribute('aria-hidden', 'true');
+    const left = document.createElement('span'); left.textContent = '❄';
+    const text = document.createElement('strong'); text.textContent = 'Merry Christmas';
+    const right = document.createElement('span'); right.textContent = '❄';
+    greeting.append(left, text, right);
+    const engine = document.querySelector('.sidebar .engine');
+    if (engine) engine.before(greeting); else document.querySelector('.sidebar')?.append(greeting);
+  }
+  if (!document.querySelector('.season-lights')) {
+    const lights = document.createElement('div');
+    lights.className = 'season-lights';
+    lights.setAttribute('aria-hidden', 'true');
+    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c'];
+    for (let index = 0; index < 18; index += 1) {
+      const light = document.createElement('span');
+      light.style.setProperty('--c', colors[index % colors.length]);
+      light.style.setProperty('--d', `${(index % 5) * 0.28}s`);
+      lights.append(light);
+    }
+    document.querySelector('main')?.prepend(lights);
+  }
   return on;
 }
-function setSeasonChoice(choice) {
-  try { localStorage.setItem('skytune-season', choice); } catch { /* A locked-down profile keeps the automatic season. */ }
-  applySeason();
-  const on = document.documentElement.dataset.season === 'christmas';
-  const status = document.getElementById('season-status');
-  if (status) status.textContent = on ? 'Christmas look is on.' : 'Christmas look is off.';
-  const mode = on ? 'christmas' : 'off';
+function syncSeasonButtons() {
+  const stored = seasonChoice();
+  const mode = stored === 'christmas' ? 'christmas' : stored === 'off' ? 'off' : 'auto';
   for (const button of document.querySelectorAll('[data-season-choice]')) {
     const active = button.dataset.seasonChoice === mode;
     button.setAttribute('aria-pressed', String(active));
     button.classList.toggle('primary', active);
   }
+  const status = document.getElementById('season-status');
+  if (status) status.textContent = seasonStatusText();
+}
+function setSeasonChoice(choice) {
+  try { localStorage.setItem('skytune-season', choice); } catch { /* A locked-down profile keeps the automatic season. */ }
+  applySeason();
+  syncSeasonButtons();
 }
 for (const button of document.querySelectorAll('[data-season-choice]')) {
   button.onclick = () => setSeasonChoice(button.dataset.seasonChoice);
 }
 applySeason();
-for (const button of document.querySelectorAll('[data-season-choice]')) {
-  const active = button.dataset.seasonChoice === (document.documentElement.dataset.season === 'christmas' ? 'christmas' : 'off');
-  button.setAttribute('aria-pressed', String(active));
-  button.classList.toggle('primary', active);
-}
+syncSeasonButtons();
 
 function showPage(page) {
   state.page = page;
   message('');
   const seasonStatus = document.getElementById('season-status');
-  if (seasonStatus) seasonStatus.textContent = document.documentElement.dataset.season === 'christmas' ? 'Christmas look is on.' : 'Christmas look is off.';
+  if (seasonStatus) seasonStatus.textContent = seasonStatusText();
   for (const name of ['home', 'games', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
