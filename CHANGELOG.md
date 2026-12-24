@@ -7,7 +7,7 @@
 - Fixed the Game Tuning Profiles and Creator Setups sidebar buttons, which had no click handlers.
 - Fixed Game Tuning Profiles preset review in Trimline Engine: the game driver session factory now accepts both call styles, and presets skip driver settings that are unavailable in the installed driver instead of failing the whole review.
 - Made settings backup names unique when two backups are created in the same Windows clock tick, preventing a quick Undo from overwriting the backup it needs.
-- Improved the Christmas look: a glowing garland and fairy lights, a fuller layered snowfall with sparkles, a gold and red festive palette, a sidebar greeting, and an Auto (December) option alongside On and Off.
+- Improved the Christmas look: a glowing garland and fairy lights, a fuller layered snowfall with sparkles, a gold and red festive palette, a Santa hat over the SkyTune logo, a sidebar greeting with a CSS Christmas tree, a "Merry Christmas from Sierra Originals" ribbon on the home hero, a snow drift and frost vignette, shimmering lights, candy-stripe scrollbars, and an Auto (December) option alongside On and Off.
 - Added an in-game SkyTune Capture menu. Press Insert during a recording session to show or hide a topmost overlay with the warm-up countdown, recording progress, live FPS, and Start now, Cancel and Hide controls. The controller now waits for the hook's completion signal, and cancelling from the menu returns the app to idle.
 - SkyTune Capture 1.1.0: rebuilt hook and controller with the in-game menu; the app and permission helper verify the new SHA-256 hashes.
 - SkyTune Setup now removes older `.previous-*` backup folders after a successful install (keeping the newest), and SkyTune Uninstall removes them too.

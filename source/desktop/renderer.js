@@ -1032,7 +1032,7 @@ function applySeason(now = new Date()) {
   const on = stored === 'christmas' || (stored === 'auto' && christmasSeason(now));
   document.documentElement.dataset.season = on ? 'christmas' : '';
   if (!on) {
-    for (const selector of ['.snow-layer', '.season-garland', '.season-greeting', '.season-lights']) document.querySelector(selector)?.remove();
+    for (const selector of ['.snow-layer', '.season-garland', '.season-greeting', '.season-lights', '.season-ribbon', '.season-snowdrift', '.season-frost']) document.querySelector(selector)?.remove();
     return on;
   }
   let layer = document.querySelector('.snow-layer');
@@ -1040,11 +1040,11 @@ function applySeason(now = new Date()) {
     layer = document.createElement('div');
     layer.className = 'snow-layer';
     layer.setAttribute('aria-hidden', 'true');
-    for (let index = 0; index < 64; index += 1) {
+    for (let index = 0; index < 80; index += 1) {
       const flake = document.createElement('span');
-      const sparkle = index % 9 === 0;
+      const sparkle = index % 8 === 0;
       const near = index % 7 === 0;
-      flake.textContent = sparkle ? '✦' : index % 4 === 0 ? '❄' : '•';
+      flake.textContent = sparkle ? '✦' : index % 3 === 0 ? '❄' : '•';
       if (sparkle) flake.classList.add('sparkle');
       if (near) flake.classList.add('near');
       flake.style.left = `${(index * 17.3 + (index % 7) * 5.1) % 100}%`;
@@ -1064,7 +1064,7 @@ function applySeason(now = new Date()) {
     garland.className = 'season-garland';
     garland.setAttribute('aria-hidden', 'true');
     const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c', '#f472b6'];
-    for (let index = 0; index < 9; index += 1) {
+    for (let index = 0; index < 11; index += 1) {
       const bulb = document.createElement('span');
       bulb.className = 'bulb';
       bulb.style.setProperty('--c', colors[index % colors.length]);
@@ -1077,10 +1077,16 @@ function applySeason(now = new Date()) {
     const greeting = document.createElement('div');
     greeting.className = 'season-greeting';
     greeting.setAttribute('aria-hidden', 'true');
-    const left = document.createElement('span'); left.textContent = '❄';
+    const tree = document.createElement('span'); tree.className = 'season-tree';
+    const star = document.createElement('i'); star.className = 'tree-star'; star.textContent = '★';
+    const t1 = document.createElement('i'); t1.className = 'tree-tier t1';
+    const t2 = document.createElement('i'); t2.className = 'tree-tier t2';
+    const t3 = document.createElement('i'); t3.className = 'tree-tier t3';
+    const trunk = document.createElement('i'); trunk.className = 'tree-trunk';
+    tree.append(star, t1, t2, t3, trunk);
     const text = document.createElement('strong'); text.textContent = 'Merry Christmas';
     const right = document.createElement('span'); right.textContent = '❄';
-    greeting.append(left, text, right);
+    greeting.append(tree, text, right);
     const engine = document.querySelector('.sidebar .engine');
     if (engine) engine.before(greeting); else document.querySelector('.sidebar')?.append(greeting);
   }
@@ -1089,13 +1095,32 @@ function applySeason(now = new Date()) {
     lights.className = 'season-lights';
     lights.setAttribute('aria-hidden', 'true');
     const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c'];
-    for (let index = 0; index < 18; index += 1) {
+    for (let index = 0; index < 22; index += 1) {
       const light = document.createElement('span');
       light.style.setProperty('--c', colors[index % colors.length]);
       light.style.setProperty('--d', `${(index % 5) * 0.28}s`);
       lights.append(light);
     }
     document.querySelector('main')?.prepend(lights);
+  }
+  if (!document.querySelector('.season-ribbon')) {
+    const ribbon = document.createElement('div');
+    ribbon.className = 'season-ribbon';
+    ribbon.setAttribute('aria-hidden', 'true');
+    ribbon.textContent = 'Merry Christmas from Sierra Originals';
+    document.querySelector('.home-hero')?.append(ribbon);
+  }
+  if (!document.querySelector('.season-snowdrift')) {
+    const drift = document.createElement('div');
+    drift.className = 'season-snowdrift';
+    drift.setAttribute('aria-hidden', 'true');
+    document.body.append(drift);
+  }
+  if (!document.querySelector('.season-frost')) {
+    const frost = document.createElement('div');
+    frost.className = 'season-frost';
+    frost.setAttribute('aria-hidden', 'true');
+    document.body.append(frost);
   }
   return on;
 }
