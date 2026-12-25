@@ -6,6 +6,11 @@ const gameNode = (tag, text, className = '') => {
 };
 const currentGame = () => gameDesk.items.find(row => row.id === gameDesk.selected);
 const gameSampleHeld = () => ['recording', 'ready'].includes(gameDesk.capture?.state);
+function gameCover(row) {
+  const name = (row?.name || '').toLocaleLowerCase();
+  if (name.includes('flight simulator')) return 'covers/msfs2024.jpg';
+  return '';
+}
 
 function refreshGameControls() {
   const game = currentGame(), held = gameSampleHeld(), recording = gameDesk.capture?.state === 'recording';
@@ -48,8 +53,15 @@ function renderGameList() {
   el('game-list').replaceChildren(...rows.map(row => {
     const button = document.createElement('button'); button.className = 'game-card'; button.dataset.gameId = row.id;
     button.classList.toggle('selected', row.id === gameDesk.selected); button.setAttribute('aria-pressed', String(row.id === gameDesk.selected));
-    button.append(gameNode('span', row.favourite ? '★' : row.name.slice(0, 1).toUpperCase(), 'game-monogram'),
-      gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
+    const cover = gameCover(row);
+    if (cover) {
+      const img = document.createElement('img'); img.className = 'game-cover'; img.src = cover; img.alt = ''; img.loading = 'lazy';
+      button.append(img);
+    } else {
+      button.append(gameNode('span', row.favourite ? '★' : row.name.slice(0, 1).toUpperCase(), 'game-monogram'));
+    }
+    button.append(gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
+    const dot = gameNode('span', '', 'game-status-dot' + (row.available ? '' : ' attention')); dot.setAttribute('aria-hidden', 'true'); button.append(dot);
     button.onclick = () => perform(async () => {
       if (gameSampleHeld()) return;
       gameDesk.selected = row.id; resetGameDriver(); renderGameList(); await renderGameDetail(true);
@@ -57,12 +69,15 @@ function renderGameList() {
     return button;
   }));
   if (!rows.length) el('game-list').append(gameNode('p', gameDesk.items.length ? 'No games match this filter.' : 'Your games will appear here.', 'empty'));
+  renderHomeGames();
 }
 
 async function renderGameDetail(reset = false) {
   const game = currentGame();
   el('game-detail').hidden = !game; el('game-empty').hidden = !!game;
   if (!game) return;
+  const hero = el('game-detail').querySelector('.game-hero');
+  if (hero) { const cover = gameCover(game); hero.style.setProperty('--game-cover', cover ? `url('${cover}')` : 'none'); }
   if (reset && typeof selectGamePane === 'function') selectGamePane('overview', false);
   el('game-name').textContent = game.name; el('game-edit-name').value = game.name;
   el('game-favourite').checked = game.favourite; el('game-notes').value = game.notes;
@@ -327,8 +342,35 @@ el('game-driver-apply').onclick = () => perform(async () => {
   if (!result.cancelled) {await readGameDriver(); message('Game driver settings saved. Restart the game and compare the same scene.');}
 });
 
-const gamesHome = gameNode('section', '', 'panel home-games');
-gamesHome.append(gameNode('span', 'WINDOWS GAMES', 'eyebrow'), gameNode('h2', 'Your games, one performance desk.'),
-  gameNode('p', 'A library for Windows games, repeatable performance tests and supported NVIDIA application profiles.'));
-const gamesHomeButton = gameNode('button', 'Open Game Library →', 'button primary'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
-gamesHome.append(gamesHomeButton); el('home').querySelector('.home-hero').after(gamesHome);
+const gamesHome = gameNode('section', '', 'home-start');
+gamesHome.setAttribute('aria-labelledby', 'home-start-title');
+const gamesHomeHead = gameNode('div', '', 'home-start-head');
+const gamesHomeCopy = gameNode('div', '');
+gamesHomeCopy.append(gameNode('span', 'START WITH ONE OF THESE', 'eyebrow'), gameNode('h2', 'Your games', ''));
+gamesHomeCopy.querySelector('h2').id = 'home-start-title';
+const gamesHomeButton = gameNode('button', 'Open Game Library →', 'text-button'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
+gamesHomeHead.append(gamesHomeCopy, gamesHomeButton);
+const homeGameCards = gameNode('div', '', 'home-game-cards'); homeGameCards.id = 'home-game-cards';
+gamesHome.append(gamesHomeHead, homeGameCards);
+el('home').querySelector('.home-hero').after(gamesHome);
+
+function renderHomeGames() {
+  const cards = el('home-game-cards');
+  if (!cards) return;
+  const rows = gameDesk.items.slice(0, 4);
+  cards.replaceChildren(...rows.map(row => {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'home-game-card'; card.dataset.gameId = row.id;
+    const cover = gameCover(row);
+    const art = document.createElement('span'); art.className = 'home-game-cover';
+    if (cover) art.style.backgroundImage = `url('${cover}')`;
+    else art.style.background = 'linear-gradient(135deg, var(--panel-2), var(--input))';
+    const status = gameNode('span', row.available ? 'Ready to test' : 'Needs attention', 'home-game-status');
+    const name = gameNode('strong', row.name, '');
+    const cta = gameNode('span', 'Set it up →', 'home-game-cta');
+    card.append(art, status, name, cta);
+    card.onclick = () => { if (gameSampleHeld()) return; gameDesk.selected = row.id; navigate('games'); };
+    return card;
+  }));
+  if (!rows.length) cards.append(gameNode('p', 'Add a game in Game Library to see it here.', 'empty'));
+}
+renderHomeGames();

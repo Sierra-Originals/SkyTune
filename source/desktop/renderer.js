@@ -1270,6 +1270,8 @@ function syncChrome(page) {
   if (sideSearchWrap) sideSearchWrap.hidden = group === 'games';
   const sideAdd = el('side-add');
   if (sideAdd) sideAdd.hidden = group !== 'games';
+  const sideTip = el('side-tip');
+  if (sideTip) sideTip.hidden = group === 'games';
   const sideSearch = el('side-search');
   if (sideSearch && group !== 'games') sideSearch.value = '';
   for (const button of document.querySelectorAll('#side-nav .nav')) {
