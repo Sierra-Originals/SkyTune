@@ -17,6 +17,8 @@ const navigationIcons = {
   settings: ['M4 6h16M4 12h16M4 18h16','M8 3v6M16 9v6M10 15v6'],
   advanced: ['M6 3v18M18 3v18','M3 7h6v4H3zM15 13h6v4h-6z'],
   tools: ['M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z'],
+  performance: ['M3 12h4l2-7 4 14 2-7h6'],
+  wizard: ['M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z'],
 };
 for (const [name, paths] of Object.entries(navigationIcons)) {
   const slot = el(name + '-nav').querySelector('span');
@@ -40,6 +42,8 @@ let preparation = null;
 let displayControls = null;
 let advancedControls = null;
 const advancedDrafts = new Map();
+let creatorEdition = 'unknown';
+let creatorPreview = null;
 const displayDrafts = new Map();
 let aiProviderSettings = null;
 let preparationTasks = {};
@@ -158,7 +162,7 @@ function selectedCaches() {
 function refreshControls() {
   for (const button of document.querySelectorAll('[data-task]')) button.disabled = state.busy;
   el('sim').disabled = state.busy || state.installs.length === 0;
-  for (const radio of document.querySelectorAll('[name="goal"]')) radio.disabled = state.busy || !!el('creator').value;
+  for (const radio of document.querySelectorAll('[name="goal"]')) radio.disabled = state.busy;
   el('preview').disabled ||= !state.selected;
   el('refresh-display').disabled ||= !state.selected;
   el('preview-display').disabled ||= !state.selected || !displayControls?.controls.length;
@@ -201,11 +205,10 @@ function refreshControls() {
   el('home-tune').disabled ||= !state.selected;
   el('home-advisor').disabled ||= !state.selected;
   el('home-tests').disabled ||= !state.selected;
-  for (const id of ['home-record', 'home-review', 'home-compare']) el(id).disabled ||= !state.selected;
   el('home-backups').disabled ||= !state.selected;
   el('home-undo').disabled ||= state.undo !== state.selected || !state.undo;
-  el('browse-creators').disabled ||= !state.selected;
-  for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) el(id).disabled = state.busy || !!el('creator').value;
+  if (el('preview-creator')) el('preview-creator').disabled ||= !el('creator').value || !state.selected || creatorEdition !== '2024';
+  for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) el(id).disabled = state.busy;
   el('trial-start').disabled ||= !state.selected || !el('trial-baseline').value || !!state.trial?.active;
   el('trial-open-after').disabled ||= !state.trial?.can_finish;
   el('trial-save-after').disabled ||= !state.trial?.can_finish || !el('trial-confirm').checked;
@@ -283,8 +286,7 @@ function setInstalls(installs) {
   sim.value = state.selected;
   sim.title = state.selected;
   const edition = installs.find(item => item.path === state.selected)?.edition;
-  el('creator-panel').hidden = edition !== '2024';
-  if (edition !== '2024') el('creator').value = '';
+  creatorEdition = edition || 'unknown';
 }
 
 function selectInstall(file) {
@@ -294,7 +296,7 @@ function selectInstall(file) {
   el('advanced-controls').replaceChildren();
   el('creator').value = '';
   el('advisor-results').hidden = true;
-  el('creator-panel').hidden = state.installs.find(item => item.path === file)?.edition !== '2024';
+  creatorEdition = state.installs.find(item => item.path === file)?.edition || 'unknown';
   showCreator();
   el('sim').title = file;
   invalidatePreview();
@@ -335,7 +337,7 @@ async function scan() {
   el('welcome-banner').hidden = !!info.setup?.completed;
   state.creators = info.creators;
   const chosen = el('creator').value;
-  el('creator').replaceChildren(new Option('Use hardware recommendation', ''), ...info.creators.map(item => new Option(item.name, item.id)));
+  el('creator').replaceChildren(new Option('Choose a creator setup…', ''), ...info.creators.map(item => new Option(item.name, item.id)));
   el('creator').value = state.creators.some(item => item.id === chosen) ? chosen : '';
   const custom = state.installs.filter(item => item.custom && !info.installs.some(detected => detected.path === item.path));
   state.preferences = info.preferences;
@@ -350,7 +352,9 @@ async function scan() {
     if (radio) radio.checked = true;
   }
   el('settings-version').textContent = `SkyTune ${info.version} · Created by Sierra Originals · Electron desktop · Trimline Engine`;
-  if (openingDesk) {openingDesk = false; showPage('games');}
+  const railVersion = el('rail-version');
+  if (railVersion) railVersion.textContent = `v${info.version}`;
+  if (openingDesk) {openingDesk = false; showPage(startPageChoice());}
   await refreshPageData();
   message(state.page === 'games' || state.selected ? '' : 'Browse for UserCfg.opt, or launch Flight Simulator once and quit normally.');
   if (typeof maybeOfferTour === 'function') maybeOfferTour(info.setup);
@@ -365,8 +369,19 @@ function showCreator() {
   el('creator-source').hidden = !setup;
   el('creator-notes').hidden = !setup;
   el('creator-notes').textContent = setup?.notes || '';
-  el('tuning-creator-note').hidden = !setup;
-  refreshControls();
+  el('creator-apply-note').hidden = !setup;
+  el('creator-apply-status').textContent = !state.selected ? 'Choose a simulator in the top bar to use a creator setup.'
+    : creatorEdition !== '2024' ? 'Creator setups are published for MSFS 2024. Choose a 2024 simulator to review one.'
+    : setup ? 'Review this setup to see exactly what would change on your PC.' : 'Choose a creator setup, or pick one from the library below.';
+  el('preview-creator').disabled = !setup || !state.selected || creatorEdition !== '2024' || state.busy;
+  if (!setup) {
+    creatorPreview = null;
+    el('creator-apply').disabled = true;
+    el('creator-change-list').hidden = true;
+    el('creator-reasons').hidden = true;
+    el('creator-review-empty').hidden = false;
+    el('creator-review-empty').textContent = 'Choose a creator setup and preview it to see the exact changes.';
+  }
 }
 
 function showHardware(hw) {
@@ -454,7 +469,7 @@ function showPreview(result) {
 }
 
 function tuningOptions() {
-  return el('creator').value ? {} : { scenario: el('tuning-scenario').value, frame_cap: el('tuning-cap').value,
+  return { scenario: el('tuning-scenario').value, frame_cap: el('tuning-cap').value,
     readout: el('tuning-readout').value };
 }
 
@@ -558,13 +573,9 @@ function renderCreatorLibrary() {
     choose.textContent = 'Review this setup';
     choose.dataset.task = '';
     choose.onclick = () => {
-      el('creator-library').close();
       el('creator').value = setup.id;
       showCreator();
-      perform(async () => {
-        invalidatePreview();
-        showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, setup.id));
-      }, 'Preparing this creator’s settings…');
+      previewCreator();
     };
     actions.append(source, choose);
     card.append(title, note, actions);
@@ -1005,28 +1016,338 @@ async function showTools() {
   el('tools-checked').textContent = 'Checked ' + new Date().toLocaleTimeString(undefined, {hour:'2-digit',minute:'2-digit'}) + ' · read-only checks';
 }
 
+const SEASONAL = {
+  start: new Date(2026, 11, 1), end: new Date(2026, 11, 31, 23, 59, 59),
+};
+function christmasSeason(now = new Date()) {
+  return now >= SEASONAL.start && now <= SEASONAL.end;
+}
+function seasonChoice() {
+  try { return localStorage.getItem('skytune-season') || 'auto'; } catch { return 'auto'; }
+}
+function seasonStatusText() {
+  const stored = seasonChoice();
+  const on = document.documentElement.dataset.season === 'christmas';
+  if (stored === 'auto') return on ? 'Christmas look is on automatically for December.' : 'Christmas look is off; it turns on automatically each December.';
+  return on ? 'Christmas look is on.' : 'Christmas look is off.';
+}
+function applySeason(now = new Date()) {
+  const stored = seasonChoice();
+  const on = stored === 'christmas' || (stored === 'auto' && christmasSeason(now));
+  document.documentElement.dataset.season = on ? 'christmas' : '';
+  if (!on) {
+    for (const selector of ['.snow-layer', '.season-garland', '.season-greeting', '.season-lights', '.season-ribbon', '.season-snowdrift', '.season-frost']) document.querySelector(selector)?.remove();
+    return on;
+  }
+  let layer = document.querySelector('.snow-layer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'snow-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 80; index += 1) {
+      const flake = document.createElement('span');
+      const sparkle = index % 8 === 0;
+      const near = index % 7 === 0;
+      flake.textContent = sparkle ? '✦' : index % 3 === 0 ? '❄' : '•';
+      if (sparkle) flake.classList.add('sparkle');
+      if (near) flake.classList.add('near');
+      flake.style.left = `${(index * 17.3 + (index % 7) * 5.1) % 100}%`;
+      flake.style.setProperty('--size', `${near ? 16 + (index % 4) * 4 : 7 + (index % 6) * 2.5}px`);
+      flake.style.setProperty('--duration', `${near ? 7 + (index % 5) * 1.4 : 11 + (index % 8) * 1.8}s`);
+      flake.style.setProperty('--delay', `${-(index * 0.73) % 20}s`);
+      flake.style.setProperty('--drift', `${((index % 9) - 4) * 9}px`);
+      flake.style.setProperty('--opacity', `${near ? 0.35 + (index % 4) * 0.1 : 0.35 + (index % 5) * 0.12}`);
+      flake.style.setProperty('--blur', `${near ? 1.2 + (index % 3) * 0.6 : 0}px`);
+      flake.style.setProperty('--twinkle', `${1.8 + (index % 5) * 0.5}s`);
+      layer.append(flake);
+    }
+    document.body.append(layer);
+  }
+  if (!document.querySelector('.season-garland')) {
+    const garland = document.createElement('div');
+    garland.className = 'season-garland';
+    garland.setAttribute('aria-hidden', 'true');
+    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c', '#f472b6'];
+    for (let index = 0; index < 11; index += 1) {
+      const bulb = document.createElement('span');
+      bulb.className = 'bulb';
+      bulb.style.setProperty('--c', colors[index % colors.length]);
+      bulb.style.setProperty('--d', `${(index % 4) * 0.35}s`);
+      garland.append(bulb);
+    }
+    document.querySelector('.sidebar')?.prepend(garland);
+  }
+  if (!document.querySelector('.season-greeting')) {
+    const greeting = document.createElement('div');
+    greeting.className = 'season-greeting';
+    greeting.setAttribute('aria-hidden', 'true');
+    const tree = document.createElement('span'); tree.className = 'season-tree';
+    const star = document.createElement('i'); star.className = 'tree-star'; star.textContent = '★';
+    const t1 = document.createElement('i'); t1.className = 'tree-tier t1';
+    const t2 = document.createElement('i'); t2.className = 'tree-tier t2';
+    const t3 = document.createElement('i'); t3.className = 'tree-tier t3';
+    const trunk = document.createElement('i'); trunk.className = 'tree-trunk';
+    tree.append(star, t1, t2, t3, trunk);
+    const text = document.createElement('strong'); text.textContent = 'Merry Christmas';
+    const right = document.createElement('span'); right.textContent = '❄';
+    greeting.append(tree, text, right);
+    const engine = document.querySelector('.sidebar .engine');
+    if (engine) engine.before(greeting); else document.querySelector('.sidebar')?.append(greeting);
+  }
+  if (!document.querySelector('.season-lights')) {
+    const lights = document.createElement('div');
+    lights.className = 'season-lights';
+    lights.setAttribute('aria-hidden', 'true');
+    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c'];
+    for (let index = 0; index < 22; index += 1) {
+      const light = document.createElement('span');
+      light.style.setProperty('--c', colors[index % colors.length]);
+      light.style.setProperty('--d', `${(index % 5) * 0.28}s`);
+      lights.append(light);
+    }
+    document.querySelector('main')?.prepend(lights);
+  }
+  if (!document.querySelector('.season-ribbon')) {
+    const ribbon = document.createElement('div');
+    ribbon.className = 'season-ribbon';
+    ribbon.setAttribute('aria-hidden', 'true');
+    ribbon.textContent = 'Merry Christmas from Sierra Originals';
+    document.querySelector('.home-hero')?.append(ribbon);
+  }
+  if (!document.querySelector('.season-snowdrift')) {
+    const drift = document.createElement('div');
+    drift.className = 'season-snowdrift';
+    drift.setAttribute('aria-hidden', 'true');
+    document.body.append(drift);
+  }
+  if (!document.querySelector('.season-frost')) {
+    const frost = document.createElement('div');
+    frost.className = 'season-frost';
+    frost.setAttribute('aria-hidden', 'true');
+    document.body.append(frost);
+  }
+  return on;
+}
+function syncSeasonButtons() {
+  const stored = seasonChoice();
+  const mode = stored === 'christmas' ? 'christmas' : stored === 'off' ? 'off' : 'auto';
+  for (const button of document.querySelectorAll('[data-season-choice]')) {
+    const active = button.dataset.seasonChoice === mode;
+    button.setAttribute('aria-pressed', String(active));
+    button.classList.toggle('primary', active);
+  }
+  const status = document.getElementById('season-status');
+  if (status) status.textContent = seasonStatusText();
+}
+function setSeasonChoice(choice) {
+  try { localStorage.setItem('skytune-season', choice); } catch { /* A locked-down profile keeps the automatic season. */ }
+  applySeason();
+  syncSeasonButtons();
+}
+for (const button of document.querySelectorAll('[data-season-choice]')) {
+  button.onclick = () => setSeasonChoice(button.dataset.seasonChoice);
+}
+applySeason();
+syncSeasonButtons();
+
+const PAGE_GROUPS = {
+  home: 'home', games: 'games', performance: 'performance',
+  wizard: 'tuning', gameprofiles: 'tuning', optimiser: 'tuning', advanced: 'tuning',
+  preflight: 'flight', flights: 'flight', journal: 'flight',
+  library: 'tools', profiles: 'tools', creators: 'tools', advisor: 'tools', cleaner: 'tools', updates: 'tools', nvidia: 'tools', backups: 'tools', tools: 'tools',
+  settings: 'settings',
+};
+const GROUP_PAGES = {
+  home: ['home'], games: ['games'], performance: ['performance'],
+  tuning: ['wizard', 'gameprofiles', 'optimiser', 'advanced'],
+  flight: ['preflight', 'flights', 'journal'],
+  tools: ['library', 'profiles', 'creators', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'tools'],
+  settings: ['settings'],
+};
+const GROUP_TITLES = { home: 'Home', games: 'Games', performance: 'Performance', tuning: 'Tuning', flight: 'Flight', tools: 'Tools', settings: 'Settings' };
+const PAGE_META = {
+  home: ['Home', 'MSFS overview'], games: ['Games', 'Your library'], performance: ['Performance', 'Dashboard'],
+  wizard: ['Tuning', 'Guided Tuning Wizard'], gameprofiles: ['Tuning', 'Game Tuning Profiles'],
+  optimiser: ['Tuning', 'Optimiser'], advanced: ['Tuning', 'Advanced Tuning'], preflight: ['Flight', 'Pre-flight'],
+  flights: ['Flight', 'Flight Tests'], journal: ['Flight', 'Session Journal'], library: ['Tools', 'Simulators'],
+  profiles: ['Tools', 'Graphics Profiles'], creators: ['Tools', 'Creator Setups'], advisor: ['Tools', 'AI Advisor'],
+  cleaner: ['Tools', 'AI Cleaner'], updates: ['Tools', 'Update Cleaner'], nvidia: ['Tools', 'MSFS NVIDIA'],
+  backups: ['Tools', 'Backup History'], tools: ['Tools', 'Tools & Help'], settings: ['Settings', 'Appearance & preferences'],
+};
+state.group = 'home';
+state.lastPageByGroup = {};
+state.theme = 'plum';
+
+function toast(title, detail = '') {
+  const stack = el('toast-stack');
+  if (!stack) return;
+  const node = document.createElement('div');
+  node.className = 'toast';
+  const icon = document.createElement('span'); icon.className = 'toast-icon'; icon.textContent = '✓';
+  const copy = document.createElement('div');
+  const strong = document.createElement('strong'); strong.textContent = title;
+  copy.append(strong);
+  if (detail) { const small = document.createElement('small'); small.textContent = detail; copy.append(small); }
+  node.append(icon, copy);
+  stack.append(node);
+  setTimeout(() => { node.classList.add('out'); setTimeout(() => node.remove(), 300); }, 3600);
+}
+
+function themeChoice() {
+  try { const stored = localStorage.getItem('skytune-theme'); if (['graphite', 'plum', 'pearl', 'airborne', 'sierra'].includes(stored)) return stored; } catch { /* keep default */ }
+  return 'plum';
+}
+function applyTheme(theme, announce = false) {
+  const next = ['graphite', 'plum', 'pearl', 'airborne', 'sierra'].includes(theme) ? theme : 'plum';
+  state.theme = next;
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('skytune-theme', next); } catch { /* keep default */ }
+  for (const button of document.querySelectorAll('[data-theme-choice]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === next));
+  }
+  if (announce) {
+    const names = { graphite: 'Graphite', plum: 'Plum', pearl: 'Pearl', airborne: 'AirborneGeek', sierra: 'Sierra' };
+    toast('Theme changed', `You're now using ${names[next]}.`);
+  }
+}
+function applyMotion() {
+  let reduced = false;
+  try { reduced = localStorage.getItem('skytune-motion') === 'reduced'; } catch { /* keep default */ }
+  if (reduced) document.documentElement.dataset.motion = 'reduced';
+  else delete document.documentElement.dataset.motion;
+  const toggle = el('subtle-motion');
+  if (toggle) toggle.checked = !reduced;
+}
+function startPageChoice() {
+  try { const stored = localStorage.getItem('skytune-start-page'); if (['home', 'performance', 'games', 'wizard', 'flights', 'settings'].includes(stored)) return stored; } catch { /* keep default */ }
+  return 'games';
+}
+function syncStartPage() {
+  const select = el('start-page');
+  if (select) select.value = startPageChoice();
+}
+function updateHomeGreeting() {
+  const title = el('home-greeting-title');
+  if (title) {
+    const hour = new Date().getHours();
+    title.textContent = hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+  }
+  const sub = el('home-greeting-sub');
+  if (sub) {
+    const games = typeof gameDesk !== 'undefined' && Array.isArray(gameDesk.items) ? gameDesk.items.length : 0;
+    const sims = state.installs?.length || 0;
+    sub.textContent = `${games} game${games === 1 ? '' : 's'} on this PC · ${sims} simulator${sims === 1 ? '' : 's'} ready`;
+  }
+}
+function filterSideNav() {
+  const input = el('side-search');
+  const query = input ? input.value.trim().toLocaleLowerCase() : '';
+  for (const button of document.querySelectorAll('#side-nav .nav')) {
+    if (button.hidden) continue;
+    button.style.display = !query || button.textContent.toLocaleLowerCase().includes(query) ? '' : 'none';
+  }
+}
+function syncChrome(page) {
+  const group = PAGE_GROUPS[page] || 'home';
+  state.group = group;
+  state.lastPageByGroup[group] = page;
+  for (const button of document.querySelectorAll('.rail-btn')) {
+    const active = button.dataset.group === group;
+    button.classList.toggle('current', active);
+    if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  }
+  const sideNav = el('side-nav');
+  const sideGames = el('side-games');
+  if (sideNav && sideGames) {
+    sideNav.hidden = group === 'games';
+    sideGames.hidden = group !== 'games';
+  }
+  const sideTitle = el('side-title');
+  if (sideTitle) sideTitle.textContent = GROUP_TITLES[group] || 'Home';
+  const sideCount = el('side-count');
+  if (sideCount) {
+    if (group === 'games') sideCount.textContent = (el('games-count')?.textContent || '').replace(' saved', '');
+    else sideCount.textContent = String(GROUP_PAGES[group]?.length || 0);
+  }
+  const sideSearchWrap = el('side-search-wrap');
+  if (sideSearchWrap) sideSearchWrap.hidden = group === 'games';
+  const sideAdd = el('side-add');
+  if (sideAdd) sideAdd.hidden = group !== 'games';
+  const sideTip = el('side-tip');
+  if (sideTip) sideTip.hidden = group === 'games';
+  const sideSearch = el('side-search');
+  if (sideSearch && group !== 'games') sideSearch.value = '';
+  for (const button of document.querySelectorAll('#side-nav .nav')) {
+    const match = button.dataset.group === group;
+    button.hidden = !match;
+    if (match) button.style.display = '';
+  }
+  const meta = PAGE_META[page] || [GROUP_TITLES[group] || 'Home', ''];
+  const topTitle = el('topbar-title');
+  if (topTitle) topTitle.textContent = meta[0];
+  const topSub = el('topbar-sub');
+  if (topSub) topSub.textContent = meta[1];
+  if (page === 'home') updateHomeGreeting();
+  document.body.classList.remove('side-open');
+}
 function showPage(page) {
   state.page = page;
   message('');
-  for (const name of ['home', 'games', 'library', 'preflight', 'optimiser', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
+  const seasonStatus = document.getElementById('season-status');
+  if (seasonStatus) seasonStatus.textContent = seasonStatusText();
+  for (const name of ['home', 'games', 'performance', 'wizard', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
     if (page === name) el(`${name}-nav`).setAttribute('aria-current', 'page');
     else el(`${name}-nav`).removeAttribute('aria-current');
   }
-  document.querySelector('.sim-picker').hidden = page === 'games';
-  el('game-topbar').hidden = page !== 'games';
-  el('refresh').hidden = page === 'games';
-  el('saved-drafts-open').hidden = page === 'games';
+  const gamePage = ['games', 'performance', 'wizard'].includes(page);
+  document.querySelector('.sim-picker').hidden = gamePage;
+  el('game-topbar').hidden = true;
+  el('refresh').hidden = gamePage;
+  el('saved-drafts-open').hidden = gamePage;
+  syncChrome(page);
   window.scrollTo(0, 0);
 }
 
+for (const button of document.querySelectorAll('.rail-btn')) {
+  button.onclick = () => {
+    const group = button.dataset.group;
+    const page = state.lastPageByGroup[group] || GROUP_PAGES[group]?.[0];
+    if (page) navigate(page);
+  };
+}
+el('rail-help').onclick = () => el('shortcuts-open').click();
+el('side-toggle').onclick = () => document.body.classList.toggle('side-open');
+el('side-add').onclick = () => el('games-add').click();
+el('side-refresh').onclick = () => perform(refreshPageData);
+el('side-search').oninput = filterSideNav;
+el('home-tools').onclick = () => navigate('tools');
+for (const button of document.querySelectorAll('.ingame-tab')) button.onclick = () => navigate(button.dataset.goto);
+for (const button of document.querySelectorAll('[data-theme-choice]')) button.onclick = () => applyTheme(button.dataset.themeChoice, true);
+el('subtle-motion').onchange = (event) => {
+  try { localStorage.setItem('skytune-motion', event.target.checked ? 'subtle' : 'reduced'); } catch { /* keep default */ }
+  applyMotion();
+  toast('Motion changed', event.target.checked ? 'Subtle motion is on.' : 'Animations are off.');
+};
+el('start-page').onchange = (event) => {
+  try { localStorage.setItem('skytune-start-page', event.target.value); } catch { /* keep default */ }
+  toast('Start page changed', `SkyTune will open on ${event.target.selectedOptions[0]?.textContent || event.target.value}.`);
+};
+applyTheme(themeChoice());
+applyMotion();
+syncStartPage();
+
 async function refreshPageData() {
   if (state.page === 'games') await showGames();
+  if (state.page === 'performance' && typeof showPerformance === 'function') await showPerformance();
+  if (state.page === 'wizard' && typeof showWizard === 'function') await showWizard();
+  if (state.page === 'gameprofiles' && typeof gpShow === 'function') await gpShow();
   if (state.page === 'tools') await showTools();
   if (state.page === 'settings') renderAppUpdate(await api.appUpdateStatus());
   if (state.page === 'advanced') await showAdvancedControls();
   if (state.page === 'optimiser') await showDisplayControls();
+  if (state.page === 'creators') { renderCreatorLibrary(); showCreator(); }
   if (state.page === 'journal') await showJournal();
   if (state.page === 'library') await showLibrary();
   if (state.page === 'preflight') await showPreflight();
@@ -1107,7 +1428,7 @@ function showCapture(next, note = '') {
   el('capture-elevated').hidden = next.state !== 'permission_required';
   el('capture-result').hidden = !ready;
   const status = el('capture-status');
-  let text = 'Load into a flight. You’ll have 8 seconds to switch back to MSFS.';
+  let text = 'Load into a flight. You’ll have 8 seconds to switch back to MSFS. Press Insert in-game for the SkyTune Capture menu.';
   if (recording) {
     progress.max = next.duration;
     progress.value = Math.max(0, next.elapsed - next.delay);
@@ -1125,11 +1446,11 @@ function showCapture(next, note = '') {
   } else if (next.state === 'permission_required') {
     text = 'Windows needs permission to record performance. Choose Record with Windows permission, then approve the Windows prompt.';
   } else if (next.installed === false) {
-    text = 'PresentMon is unavailable. Run SkyTune Setup to restore it.';
+    text = 'SkyTune Capture is unavailable. Run SkyTune Setup to restore it.';
   }
   if (status.textContent !== (note || text)) status.textContent = note || text;
   el('capture-badge').textContent = recording ? 'Recording' : ready ? 'Capture complete' :
-    next.installed === false ? 'Unavailable' : 'Intel PresentMon';
+    next.installed === false ? 'Unavailable' : 'SkyTune Capture';
   el('capture-badge').classList.toggle('active', recording);
   refreshControls();
 }
@@ -1196,14 +1517,14 @@ async function showFlightTests(latestId = '') {
 function renderSavedFlights() {
   const query = el('flight-search').value.trim().toLocaleLowerCase();
   const tests = savedFlights.filter(item => [item.name, item.aircraft, item.scenario,
-    item.metrics.duration ? 'PresentMon' : 'DevMode'].join(' ').toLocaleLowerCase().includes(query));
+    item.metrics.duration ? 'SkyTune Capture' : 'DevMode'].join(' ').toLocaleLowerCase().includes(query));
   el('flights-empty').hidden = !!tests.length;
   el('flights-empty').textContent = query ? 'No saved tests match your search.' :
     state.selected ? 'Saved samples for this simulator appear here.' : 'Choose a simulator to see its flight tests.';
   el('flight-list').replaceChildren(...tests.map(item => {
     const labels = [new Date(item.created).toLocaleDateString(), item.aircraft, item.scenario];
     if (item.metrics.fps) labels.push(`${item.metrics.fps} FPS`);
-    if (item.metrics.present_fps) labels.push(`PresentMon · ${item.metrics.duration} s · ${item.metrics.present_fps} FPS · ${item.metrics.low_1_fps} FPS 1% low`);
+    if (item.metrics.present_fps) labels.push(`SkyTune Capture · ${item.metrics.duration} s · ${item.metrics.present_fps} FPS · ${item.metrics.low_1_fps} FPS 1% low`);
     return savedCard(item, labels.filter(Boolean).join(' · '), item.notes, [
       ['View results', () => showFlightDetail(item.id)],
       ['Review settings', async () => reviewSetup(await api.reviewFlightTest(state.selected, item.id)), true],
@@ -1280,7 +1601,7 @@ async function showFlightComparison() {
   }));
   el('comparison-warnings').hidden = !result.assessment.warnings.length;
   el('flight-limits').textContent = result.captures.some(Boolean)
-    ? result.captures.map(seconds => seconds ? `PresentMon · ${seconds} s` : 'DevMode').join(' → ')
+    ? result.captures.map(seconds => seconds ? `SkyTune Capture · ${seconds} s` : 'DevMode').join(' → ')
     : `Reported limit · ${result.limits.before} → ${result.limits.after}`;
   el('test-metrics').hidden = !result.metrics.length;
   fillTable('test-deltas', result.metrics, ['label', 'before', 'after', 'change', 'percent']);
@@ -1388,6 +1709,8 @@ function showAdvice(result) {
 }
 
 el('optimiser-nav').onclick = () => navigate('optimiser');
+el('gameprofiles-nav').onclick = () => navigate('gameprofiles');
+el('creators-nav').onclick = () => navigate('creators');
 el('home-nav').onclick = () => navigate('home');
 el('library-nav').onclick = () => navigate('library');
 el('journal-nav').onclick = () => navigate('journal');
@@ -1528,11 +1851,52 @@ el('advisor-save-sample').onclick = () => perform(async () => {
 });
 el('check-pc').onclick = () => perform(async () => { showHardware(await api.hardware(true)); message(''); }, 'Checking your PC…');
 for (const radio of document.querySelectorAll('[name="goal"]')) radio.onchange = () => { invalidatePreview(); refreshControls(); };
-el('creator').onchange = () => { invalidatePreview(); showCreator(); };
+el('creator').onchange = () => { creatorPreview = null; showCreator(); };
+el('preview-creator').onclick = () => previewCreator();
+el('creator-apply').onclick = () => perform(async () => {
+  if (!creatorPreview) return;
+  const result = await api.apply(creatorPreview.token);
+  if (result.cancelled) return;
+  creatorPreview = null;
+  el('creator-apply').disabled = true;
+  el('creator-change-list').hidden = true;
+  el('creator-reasons').hidden = true;
+  el('creator-review-empty').hidden = false;
+  el('creator-review-empty').textContent = 'Applied. A backup of your previous settings was saved.';
+  message(`${result.changed} creator setting${result.changed === 1 ? '' : 's'} applied. Backup saved as ${result.backup}.`);
+}, 'Applying the creator setup…');
+
+function previewCreator() {
+  const id = el('creator').value;
+  if (!id || !state.selected) return;
+  if (creatorEdition !== '2024') { message('Creator setups are published for MSFS 2024.'); return; }
+  perform(async () => {
+    creatorPreview = null;
+    el('creator-apply').disabled = true;
+    const result = await api.preview(state.selected, 'Balanced', id);
+    creatorPreview = result;
+    el('creator-review-subtitle').textContent = `${result.preset} · ${result.changes.length} change${result.changes.length === 1 ? '' : 's'}`;
+    el('creator-changes').replaceChildren(...result.changes.map(change => {
+      const row = document.createElement('tr');
+      for (const key of ['label', 'before', 'after']) {
+        const cell = document.createElement('td'); cell.textContent = change[key]; row.append(cell);
+      }
+      return row;
+    }));
+    el('creator-reason-list').replaceChildren(...result.reasons.map(text => {
+      const item = document.createElement('li'); item.textContent = text; return item;
+    }));
+    el('creator-change-list').hidden = !result.changes.length;
+    el('creator-reasons').hidden = !result.reasons.length;
+    el('creator-review-empty').hidden = !!result.changes.length;
+    el('creator-review-empty').textContent = 'Your settings already match this creator setup.';
+    el('creator-apply').disabled = !result.changes.length;
+  }, 'Preparing this creator’s settings…');
+}
 el('creator-source').onclick = () => perform(() => api.creatorSource(el('creator').value));
 el('preview').onclick = () => perform(async () => {
   invalidatePreview();
-  showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, el('creator').value, tuningOptions()));
+  showPreview(await api.preview(state.selected, document.querySelector('[name="goal"]:checked').value, '', tuningOptions()));
   message('');
 }, 'Preparing your settings preview…');
 el('apply').onclick = () => perform(async () => {
@@ -1650,13 +2014,20 @@ el('home-tool-stat').onclick = () => navigate('tools');
 el('home-tune').onclick = () => navigate('optimiser');
 el('home-advisor').onclick = () => navigate('advisor');
 el('home-tests').onclick = () => navigate('flights');
-el('home-record').onclick = () => navigate('flights');
-el('home-review').onclick = () => navigate('optimiser');
-el('home-compare').onclick = () => perform(async () => {
-  showPage('flights');
-  await showFlightTests();
-  el('test-compare-title').scrollIntoView({block: 'start'});
-});
+function openGameWorkflow(pane, target) {
+  return perform(async () => {
+    showPage('games');
+    await refreshPageData();
+    if (!gameDesk.items.length) { el('games-add').focus(); return; }
+    selectGamePane(pane, false);
+    const control = el(target);
+    control.focus({preventScroll: true});
+    control.scrollIntoView({block: 'center', behavior: 'smooth'});
+  });
+}
+el('home-workflow-0').onclick = () => openGameWorkflow('tests', 'game-test-name');
+el('home-workflow-1').onclick = () => openGameWorkflow('driver', 'game-driver-read');
+el('home-workflow-2').onclick = () => openGameWorkflow('tests', 'game-compare');
 el('home-backups').onclick = () => navigate('backups');
 el('refresh-home').onclick = () => perform(showHome, 'Checking your simulator…');
 el('home-check-pc').onclick = () => perform(async () => { showHardware(await api.hardware(true)); message('Hardware check refreshed.'); }, 'Checking your PC…');
@@ -1691,16 +2062,20 @@ el('open-data').onclick = () => perform(() => api.openDataFolder());
 el('creator-youtube').onclick = () => perform(() => api.openCreatorChannel('youtube'));
 
 const QUICK_JUMP_ITEMS = [
+  { title: 'Performance Dashboard', desc: 'Latest test, frame pacing, readiness and next step for the selected game', run: () => navigate('performance') },
+  { title: 'Guided Tuning Wizard', desc: 'Measure a baseline, change one option, repeat and compare', run: () => navigate('wizard') },
   { title: 'Game Library', desc: 'Windows games, Steam / Epic / GOG discovery, benchmarks and NVIDIA controls', run: () => navigate('games') },
-  { title: 'Tools & Help', desc: 'Verify PresentMon and troubleshoot recording or driver controls', run: () => navigate('tools') },
+  { title: 'Game Tuning Profiles', desc: 'Driver and in-game profiles for every Windows game, separate from MSFS presets', run: () => navigate('gameprofiles') },
+  { title: 'Tools & Help', desc: 'Verify SkyTune Capture and troubleshoot recording or driver controls', run: () => navigate('tools') },
   { title: 'Saved graphics drafts', desc: 'Continue PC or VR choices saved for later', run: () => perform(openSavedDrafts) },
   { title: 'Check for app updates', desc: 'Compare with the published SkyTune release', run: () => {showPage('settings');perform(async () => {await showPreferences();await checkAppUpdate();});} },
   { title: 'Home', desc: 'Flight deck overview & simulator checks', run: () => navigate('home') },
   { title: 'Simulators', desc: 'Library, favourites & custom UserCfg.opt', run: () => navigate('library') },
   { title: 'Pre-flight', desc: 'Personal checklist & flight preparation', run: () => navigate('preflight') },
   { title: 'Optimiser', desc: 'PC/VR tuning goals, DLSS & preview', run: () => navigate('optimiser') },
+  { title: 'Creator Setups', desc: 'Community-published MSFS 2024 graphics values, on their own page', run: () => navigate('creators') },
   { title: 'Profiles', desc: 'Saved graphics profiles & import/export', run: () => navigate('profiles') },
-  { title: 'Flight Tests', desc: 'PresentMon captures & comparisons', run: () => navigate('flights') },
+  { title: 'Flight Tests', desc: 'SkyTune Capture captures & comparisons', run: () => navigate('flights') },
   { title: 'Session Journal', desc: 'Searchable log of preparations & runs', run: () => navigate('journal') },
   { title: 'AI Advisor', desc: 'Diagnose stutters, blur & pop-in', run: () => navigate('advisor') },
   { title: 'AI Cleaner', desc: 'Inspect & clear shader/sim caches', run: () => navigate('cleaner') },
@@ -1711,7 +2086,9 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Settings', desc: 'Preferences, support report & creator links', run: () => navigate('settings') },
   { title: 'Refresh simulator status', desc: 'Re-scan MSFS installations & running state', run: () => perform(scan, 'Checking simulator status…') },
   { title: 'Open SkyTune data folder', desc: 'Open %APPDATA%\\SkyTune in Explorer', run: () => perform(() => api.openDataFolder()) },
-  { title: 'SkyTune · YouTube (@SkyTuneMSFS)', desc: 'Open SkyTune MSFS on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
+  { title: 'Sierra Originals · YouTube (@Sierra-Originals)', desc: 'Open Sierra Originals on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
+  { title: 'Watch the SkyTune v4 trailer', desc: 'Play the brand trailer inside SkyTune', run: () => openTrailer() },
+  { title: 'What\'s new in SkyTune v4', desc: 'See the v4 highlights', run: () => openWhatsNew() },
 ];
 let quickJumpActive = 0;
 
@@ -1781,6 +2158,50 @@ window.addEventListener('keydown', (event) => {
     openQuickJump();
   }
 });
+
+const SHORTCUTS = [
+  ['Ctrl + K', 'Quick jump to any page', () => openQuickJump()],
+  ['Ctrl + /', 'Show this list', () => openShortcuts()],
+  ['Ctrl + Shift + G', 'Game Library', () => navigate('games')],
+  ['Ctrl + Shift + O', 'MSFS Optimiser', () => navigate('optimiser')],
+  ['Ctrl + Shift + T', 'Tools & Help', () => navigate('tools')],
+  ['Esc', 'Close the open panel', null],
+];
+function renderShortcuts() {
+  el('shortcuts-list').replaceChildren(...SHORTCUTS.map(([keys, label]) => {
+    const row = document.createElement('li');
+    const key = document.createElement('kbd'); key.textContent = keys;
+    const text = document.createElement('span'); text.textContent = label;
+    row.append(key, text); return row;
+  }));
+}
+function openShortcuts() { renderShortcuts(); if (!el('shortcuts-dialog').open) el('shortcuts-dialog').showModal(); }
+el('shortcuts-open').onclick = openShortcuts;
+el('shortcuts-close').onclick = () => el('shortcuts-dialog').close();
+el('shortcuts-dialog').onclick = (event) => { if (event.target === el('shortcuts-dialog')) el('shortcuts-dialog').close(); };
+window.addEventListener('keydown', (event) => {
+  const mod = event.ctrlKey || event.metaKey;
+  if (mod && !event.shiftKey && !event.altKey && event.key === '/') { event.preventDefault(); openShortcuts(); return; }
+  if (mod && event.shiftKey && !event.altKey) {
+    const key = event.key.toLowerCase();
+    const page = key === 'g' ? 'games' : key === 'o' ? 'optimiser' : key === 't' ? 'tools' : '';
+    if (page) { event.preventDefault(); navigate(page); }
+  }
+});
+
+async function showHomeWorkflow() {
+  const game = gameDesk.items.find(row => row.id === gameDesk.selected) || gameDesk.items[0];
+  const note = el('home-workflow-game');
+  if (!game) { note.textContent = 'Choose a game in Game Library to follow its own measure, change and compare loop.'; return; }
+  const result = await api.gameWorkflow(game.id, el('game-before')?.value || null, el('game-after')?.value || null);
+  note.textContent = `${game.name} · ${result.stage}`;
+  result.steps.forEach((step, index) => {
+    const button = el('home-workflow-' + index);
+    if (button) button.classList.toggle('current', step.current);
+  });
+  const card = el('home-workflow-' + Math.min(result.index, 2));
+  if (card) card.querySelector('small').textContent = result.next;
+}
 el('export-support').onclick = () => perform(async () => {
   const result = await api.exportSupport(state.selected);
   if (!result.cancelled) message('Support report saved. You can review it before sharing.');
@@ -1788,10 +2209,9 @@ el('export-support').onclick = () => perform(async () => {
 el('browse-creators').onclick = () => {
   el('creator-search').value = '';
   renderCreatorLibrary();
-  el('creator-library').showModal();
   el('creator-search').focus();
+  el('creator-search').scrollIntoView({block: 'center'});
 };
-el('close-creator-library').onclick = () => el('creator-library').close();
 el('creator-search').oninput = renderCreatorLibrary;
 for (const id of ['tuning-scenario', 'tuning-cap', 'tuning-readout']) {
   el(id).oninput = () => { invalidatePreview(); refreshControls(); };
@@ -2152,12 +2572,104 @@ function renderAppUpdate(result) {
   el('app-update-message').textContent = result.message;
   const checked = result.checked_at ? new Date(result.checked_at).toLocaleString() : '';
   el('app-update-detail').textContent = `Installed: ${result.installed_version}` + (result.latest_version ? ` · Published: ${result.latest_version}` : '') + (checked ? ` · Last check: ${checked}` : '');
+  const install = el('app-update-install');
+  if (install) {
+    const offered = result.status === 'available' && !!result.installer_url;
+    install.hidden = !offered;
+    install.textContent = offered ? `Install ${result.latest_version}` : 'Install update';
+  }
+}
+let updateDownloadTimer = 0;
+function updateProgress(state) {
+  const bar = el('app-update-progress');
+  if (!bar) return;
+  if (state.state === 'idle') { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.textContent = updateProgressText(state);
+}
+function updateProgressText(state) {
+  if (state.state === 'downloading') {
+    const total = state.total ? ` of ${(state.total / 1048576).toFixed(1)} MB` : '';
+    return `Downloading SkyTuneSetup.exe · ${(state.received / 1048576).toFixed(1)} MB${total}`;
+  }
+  if (state.state === 'ready') return 'Download ready. Installing closes SkyTune and reopens it in the new version.';
+  return state.message || 'The update download did not finish.';
+}
+async function downloadUpdate() {
+  el('app-update-install').disabled = true;
+  const timer = setInterval(async () => {
+    try { updateProgress(await api.appUpdateDownloadState()); } catch { /* progress is best effort */ }
+  }, 700);
+  try {
+    updateProgress({ state: 'downloading', received: 0, total: 0 });
+    await api.appUpdateDownload();
+    updateProgress(await api.appUpdateDownloadState());
+  } finally { clearInterval(timer); el('app-update-install').disabled = false; }
+}
+function updateDialogError(text) {
+  const box = el('app-update-dialog-error');
+  if (!box) return;
+  box.hidden = !text;
+  box.textContent = text || '';
+}
+function renderUpdateDialog(plan) {
+  const version = el('app-update-dialog-version');
+  if (version) version.textContent = plan.version ? `Installing ${plan.version} over ${plan.installed_version}` : `Installed ${plan.installed_version}`;
+  const list = el('app-update-dialog-steps');
+  if (list) list.innerHTML = (plan.steps || []).map((step, index) => `<li><span>${index + 1}</span><p>${step}</p></li>`).join('');
+  const note = el('app-update-dialog-note');
+  if (note) note.textContent = plan.note || '';
+  const bar = el('app-update-dialog-progress');
+  if (bar) { bar.hidden = true; bar.textContent = ''; }
+  updateDialogError('');
+  const install = el('app-update-dialog-install');
+  if (install) { install.disabled = false; install.textContent = plan.version ? `Install ${plan.version}` : 'Install update'; }
+  const dialog = el('app-update-dialog');
+  if (dialog && typeof dialog.showModal === 'function') { if (!dialog.open) dialog.showModal(); }
+}
+async function installUpdate() {
+  const plan = await api.appUpdatePlan();
+  if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
+  renderUpdateDialog(plan);
+}
+async function confirmInstallUpdate() {
+  const plan = await api.appUpdatePlan();
+  if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
+  const install = el('app-update-dialog-install');
+  const bar = el('app-update-dialog-progress');
+  if (install) install.disabled = true;
+  updateDialogError('');
+  const timer = setInterval(async () => {
+    try {
+      const state = await api.appUpdateDownloadState();
+      if (bar && state.state !== 'idle') { bar.hidden = false; bar.textContent = updateProgressText(state); }
+    } catch { /* progress is best effort */ }
+  }, 700);
+  try {
+    if (bar) { bar.hidden = false; bar.textContent = updateProgressText({ state: 'downloading', received: 0, total: 0 }); }
+    await api.appUpdateDownload();
+    const state = await api.appUpdateDownloadState();
+    if (bar) bar.textContent = updateProgressText(state);
+    if (state.state !== 'ready') throw new Error(state.message || 'The update download did not finish. Try again in a moment.');
+    await api.appUpdateInstall();
+    const dialog = el('app-update-dialog');
+    if (dialog && dialog.open) dialog.close();
+    message('SkyTune is installing the update. The app closes and reopens when it is done.');
+  } catch (error) {
+    updateDialogError(String(error && error.message ? error.message : error));
+    if (install) install.disabled = false;
+  } finally { clearInterval(timer); }
 }
 async function checkAppUpdate() {
   el('app-update-message').textContent = 'Checking the published SkyTune release…';
   renderAppUpdate(await api.checkAppUpdates());
 }
 el('app-update-check').onclick = () => perform(checkAppUpdate, 'Checking for app updates…');
+el('app-update-install').onclick = () => perform(installUpdate, 'Preparing your SkyTune update…');
+el('app-update-dialog-install').onclick = () => perform(confirmInstallUpdate, 'Preparing your SkyTune update…');
+el('app-update-dialog-cancel').onclick = () => el('app-update-dialog').close();
+el('app-update-dialog-close').onclick = () => el('app-update-dialog').close();
+el('app-update-github').onclick = () => perform(() => api.openAppReleasePage());
 el('app-update-open').onclick = () => perform(() => api.openAppRelease());
 
 function aiDefaults() {

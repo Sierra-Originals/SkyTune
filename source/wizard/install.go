@@ -23,7 +23,7 @@ type installResult struct {
 	shortcut   string
 }
 
-var release = installstate.Manifest{App: "SkyTune", Version: "3.4.0", Terms: "2.0"}
+var release = installstate.Manifest{App: "SkyTune", Version: "4.0.0", Terms: "2.0"}
 
 func installTarget(raw string) (string, error) {
 	if !filepath.IsAbs(raw) {
@@ -96,7 +96,7 @@ func unpackApp(payload []byte, stage string, progress func(int)) error {
 			progress(int(written * 96 / total))
 		}
 	}
-	for _, name := range []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/presentmon/PresentMon.exe", "resources/presentmon/LICENSE.txt", "resources/presentmon/SkyTuneCapture.exe"} {
+	for _, name := range []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/capture/SkyTunePresentMon.exe", "resources/capture/SkyTuneHook.dll", "resources/capture/SkyTuneCapture.exe"} {
 		info, err := os.Stat(filepath.Join(stage, filepath.FromSlash(name)))
 		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
 			return fmt.Errorf("the application package is missing %s", name)
@@ -217,8 +217,39 @@ func install(payload []byte, requested string, progress func(int), register func
 			return installResult{}, fmt.Errorf("could not register SkyTune in Windows Settings: %w", err)
 		}
 	}
+	if result.previous != "" {
+		pruneBackups(target, result.previous)
+	}
 	if progress != nil {
 		progress(100)
 	}
 	return result, nil
+}
+
+// pruneBackups removes older installer-created backups beside the install folder, keeping the newest.
+func pruneBackups(target, keep string) int {
+	parent := filepath.Dir(target)
+	prefix := filepath.Base(target) + ".previous-"
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return 0
+	}
+	removed := 0
+	for _, entry := range entries {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), prefix) {
+			continue
+		}
+		folder := filepath.Join(parent, entry.Name())
+		if folder == keep {
+			continue
+		}
+		manifest, err := installstate.Read(folder)
+		if err != nil || manifest.App != "SkyTune" {
+			continue
+		}
+		if os.RemoveAll(folder) == nil {
+			removed++
+		}
+	}
+	return removed
 }

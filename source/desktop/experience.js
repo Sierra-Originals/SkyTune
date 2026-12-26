@@ -21,8 +21,14 @@ for (const [id, label] of Object.entries(paneNames)) {
   gamePanes.set(id,pane); el('game-detail').append(pane);
 }
 detailSections[0].after(paneTabs);
-for (const section of detailSections.slice(1,5)) gamePanes.get('tests').append(section);
-gamePanes.get('driver').append(detailSections[5]);
+const readinessSection = detailSections.find(section => section.classList.contains('game-readiness'));
+const whatSection = detailSections.find(section => section.classList.contains('game-what'));
+const driverSection = detailSections.find(section => section.querySelector('#game-driver-read'));
+const testSections = detailSections.filter(section => section !== detailSections[0] && section !== readinessSection && section !== whatSection && section !== driverSection);
+for (const section of testSections) gamePanes.get('tests').append(section);
+if (readinessSection) gamePanes.get('overview').prepend(readinessSection);
+if (whatSection) gamePanes.get('overview').append(whatSection);
+if (driverSection) gamePanes.get('driver').append(driverSection);
 const notesPanel = gameNode('section','','panel review');
 const notes = detailSections[0].querySelector('.game-notes'); notes.open = true;
 notesPanel.append(notes); gamePanes.get('notes').append(notesPanel);
@@ -57,11 +63,11 @@ selectGamePane('overview',false);
 
 // First-run tour is distinct from simulator tuning preferences and can be replayed.
 const tour = document.createElement('dialog'); tour.id = 'product-tour'; tour.setAttribute('aria-labelledby','tour-title');
-tour.innerHTML = '<div class="tour-brand"><img src="app.png" alt="SkyTune wing logo" width="44" height="44"><div><strong>SkyTune</strong><span>Sierra Originals</span></div><button id="tour-close" class="text-button" aria-label="Close tour">✕</button></div><p id="tour-count" class="eyebrow"></p><h2 id="tour-title" tabindex="-1"></h2><p id="tour-copy"></p><ol id="tour-points"></ol><div class="tour-progress" id="tour-progress" aria-label="Tour progress"></div><p id="tour-error" class="welcome-error" role="alert" hidden></p><footer class="panel-footer"><button id="tour-skip" class="text-button">Skip tour</button><div class="button-row"><button id="tour-back" class="button">Back</button><button id="tour-next" class="button primary">Next →</button></div></footer>';
+tour.innerHTML = '<div class="tour-brand"><img src="app.png" alt="SkyTune S/T logo" width="44" height="44"><div><strong class="wordmark"><span class="wm-sky">Sky</span><span class="wm-tune">Tune</span></strong><span>Sierra Originals</span></div><button id="tour-close" class="text-button" aria-label="Close tour">✕</button></div><p id="tour-count" class="eyebrow"></p><h2 id="tour-title" tabindex="-1"></h2><p id="tour-copy"></p><ol id="tour-points"></ol><div class="tour-progress" id="tour-progress" aria-label="Tour progress"></div><p id="tour-error" class="welcome-error" role="alert" hidden></p><footer class="panel-footer"><button id="tour-skip" class="text-button">Skip tour</button><div class="button-row"><button id="tour-back" class="button">Back</button><button id="tour-next" class="button primary">Next →</button></div></footer>';
 document.body.append(tour);
 const tourSteps = [
   {title:'Your games, one performance desk.', page:'games', copy:'Add a Windows game or find installed Steam, Epic and GOG titles. Start with the actual gameplay executable.', points:['Your game’s tests, notes and driver recovery stay together.','MSFS is optional. Its dedicated tools remain in the sidebar.']},
-  {title:'Measure before you change.', page:'games', pane:'tests', copy:'Use Tests & bottleneck to record a warmed-up scene with Intel PresentMon, then name and save it.', points:['Keep the scene, route and conditions the same.','Bottleneck Finder explains the timings it has; older captures may need a fresh recording.']},
+  {title:'Measure before you change.', page:'games', pane:'tests', copy:'Use Tests & bottleneck to record a warmed-up scene with SkyTune Capture, then name and save it.', points:['Keep the scene, route and conditions the same.','Bottleneck Finder explains the timings it has; older captures may need a fresh recording.']},
   {title:'Make one deliberate change.', page:'games', pane:'driver', copy:'Review supported NVIDIA application settings before saving. Use the game’s graphics menu for its own quality settings.', points:['Changes need a supported NVIDIA driver and game profile.','Close the game before applying driver settings. Recovery lets you review previous values.']},
   {title:'Review a cleanup before selecting it.', page:'cleaner', copy:'Cache scans show locations, file counts and the largest files. Open a row to see what a cleanup would affect.', points:['Shared shader caches affect other games too.','Clearing caches can cause rebuilding or downloads; it does not guarantee more FPS.']},
   {title:'Keep a clear way forward.', page:'settings', copy:'Check for updates when you choose. Review the official release, close SkyTune and run Setup to upgrade or repair.', points:['A failed check keeps the last successful result clearly dated.','Replay this tour here whenever you need it. Your data stays in AppData.']},

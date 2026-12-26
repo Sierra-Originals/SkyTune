@@ -29,7 +29,7 @@ urllib, base64, difflib, socket = _Lazy(_imp_urllib), _Lazy(_imp_base64), _Lazy(
 
 APP_NAME = "SkyTune for MSFS 2020/2024"
 SHORT_NAME = "SkyTune"
-VERSION = "3.4.0"
+VERSION = "4.0.0"
 # Build-time edition. The free program never imports skytune_pro. pro_main.py sets these before the window opens.
 EDITION = "free"
 PRO = None
@@ -1256,10 +1256,26 @@ def copy_bytes(src, dst):
     return dst
 
 def make_backup(cfg_path):
+    directory = backup_dir(cfg_path)
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    dst = os.path.join(backup_dir(cfg_path), "UserCfg_%s.opt" % ts)
-    copy_bytes(cfg_path, dst)
-    return dst
+    for attempt in range(100):
+        suffix = "" if attempt == 0 else "-%d" % attempt
+        dst = os.path.join(directory, "UserCfg_%s%s.opt" % (ts, suffix))
+        try:
+            fd = os.open(dst, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            continue
+        os.close(fd)
+        try:
+            copy_bytes(cfg_path, dst)
+        except Exception:
+            try:
+                os.unlink(dst)
+            except OSError:
+                pass
+            raise
+        return dst
+    raise OSError("Could not create a unique settings backup.")
 
 def list_backups(cfg_path):
     directory = backup_dir(cfg_path)

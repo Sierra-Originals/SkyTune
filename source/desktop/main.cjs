@@ -23,6 +23,7 @@ let updateReview;
 let communityReview;
 let nvidiaReview;
 let gameDriverReview;
+let gameProfileReview;
 let writing = false;
 
 function executable(name) {
@@ -142,6 +143,8 @@ const commands = {
     if (error) throw new Error('Windows could not open the game folder.');
   },
   gameBenchmarks: id => request('game_benchmarks', {item_id: requireGame(id)}),
+  gameReadiness: id => request('game_readiness', {item_id: id ? requireGame(id) : null}),
+  gameWorkflow: (id, first, second) => request('game_workflow', {item_id: requireGame(id), first_id: first || null, second_id: second || null}),
   findGameBottleneck: (id, run, target, limiter) => request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter}),
   async exportGameBottleneck(id, run, target, limiter) {
     const report = await request('game_bottleneck', {item_id: requireGame(id), run_id: run, target_fps: target, limiter});
@@ -166,6 +169,27 @@ const commands = {
     if (result.canceled) return {cancelled: true};
     await writeFile(result.filePath, report.text, {encoding: 'utf8'}); return {saved: true};
   },
+  gameProfiles: () => request('game_profiles'),
+  saveGameProfile: profile => request('game_profile_save', { profile }, true),
+  deleteGameProfile: profileId => request('game_profile_delete', { profile_id: String(profileId || '') }, true),
+  reviewGameProfile: (id, options = {}) => {
+    gameProfileReview = null;
+    if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('Choose a game profile to review.');
+    const params = { item_id: requireGame(id) };
+    if (options.profileId) params.profile_id = String(options.profileId);
+    else if (options.preset) params.preset = String(options.preset);
+    else params.values = options.values && typeof options.values === 'object' ? options.values : {};
+    return request('game_profile_preview', params).then(result => (gameProfileReview = result));
+  },
+  async applyGameProfile(token) {
+    if (!gameProfileReview || gameProfileReview.token !== token || !gameProfileReview.changes.length) throw new Error('Review the game profile changes first.');
+    return confirmWrite('Save game driver settings',
+      `Save ${gameProfileReview.changes.length} driver setting${gameProfileReview.changes.length === 1 ? '' : 's'} for ${gameProfileReview.exe}?`,
+      `Profile: ${gameProfileReview.profile_name}\nGame: ${gameProfileReview.exe}\n\n` +
+        gameProfileReview.changes.map(row => `${row.label}: ${row.before} → ${row.after}`).join('\n') +
+        '\n\nClose the game first. A recovery record is kept before saving.',
+      async () => { const result = await request('game_profile_apply', { token }, true); gameProfileReview = null; return result; });
+  },
   scanGameNvidia(id) {gameDriverReview = null; return request('game_nvidia_scan', {item_id: requireGame(id)});},
   async reviewGameNvidia(id, values, restore = false) {
     gameDriverReview = null;
@@ -189,7 +213,20 @@ const commands = {
   openAppGithub: () => shell.openExternal('https://github.com/Sammy-Avgeek/SkyTune/releases/latest'),
   appUpdateStatus: () => request('app_update_status'),
   checkAppUpdates: () => request('app_update_check'),
+  appUpdatePlan: () => request('app_update_plan'),
+  appUpdateDownload: () => request('app_update_download'),
+  appUpdateDownloadState: () => request('app_update_download_state'),
+  async appUpdateInstall() {
+    const result = await request('app_update_install');
+    if (!result || !result.ok || !result.path || !result.target) throw new Error('SkyTune could not prepare the update.');
+    const child = spawn(result.path, ['/S', '/D=' + result.target, '/R'], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('error', () => {});
+    child.unref();
+    setTimeout(() => app.quit(), 400);
+    return result;
+  },
   openAppRelease: () => shell.openExternal('https://flightsim.to/addon/117307/sky-tune'),
+  openAppReleasePage: () => shell.openExternal('https://github.com/Sierra-Originals/SkyTune/releases/latest'),
   displayControls: (file, scope = 'pc') => request('display_controls', {path: requirePath(file), scope}),
   async reviewDisplay(file, values, scope = 'pc') {
     settingsReview = null;
@@ -198,7 +235,7 @@ const commands = {
   },
   openCreatorChannel(channel) {
     const urls = {
-      youtube: 'https://www.youtube.com/@SkyTuneMSFS',
+      youtube: 'https://www.youtube.com/@Sierra-Originals',
     };
     if (!Object.prototype.hasOwnProperty.call(urls, channel)) throw new Error('Unknown creator channel.');
     return shell.openExternal(urls[channel]);
@@ -574,7 +611,7 @@ else {
     session.defaultSession.setPermissionCheckHandler(() => false);
     window = new BrowserWindow({
       title: 'SkyTune', width: 1220, height: 890, minWidth: 750, minHeight: 580, autoHideMenuBar: true,
-      icon: path.join(__dirname, 'app.png'), backgroundColor: '#0b1525', show: false,
+      icon: [path.join(__dirname, '..', 'assets', 'app.ico'), path.join(__dirname, 'app.png')].find(existsSync), backgroundColor: '#0b1525', show: false,
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
     });
     window.setMenu(null);

@@ -1,4 +1,4 @@
-// The elevated recorder runs one fixed, verified tool for a bounded duration.
+// The elevated recorder runs one fixed, verified SkyTune Capture tool for a bounded duration.
 package main
 
 import (
@@ -16,7 +16,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const presentMonHash = "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af"
+const (
+	injectorHash = "6601bca3ba921c44dd0fd3b6c2b54d9247b3db7eb49f6e70fdbd1d919aa58f0a"
+	hookHash     = "fe8c6f2a90f244011e71c235d8c00897210af34df2e90ddcc78727c67890e856"
+)
 
 func validProcess(value string) bool {
 	if len(value) < 5 || len(value) > 240 || value != strings.TrimSpace(value) || strings.HasPrefix(value, "-") ||
@@ -29,6 +32,19 @@ func validProcess(value string) bool {
 		}
 	}
 	return true
+}
+
+func fileHash(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 func run() int {
@@ -71,36 +87,27 @@ func run() int {
 	if err != nil {
 		return 10
 	}
-	binary := filepath.Join(filepath.Dir(ownExe), "PresentMon.exe")
-	file, err := os.Open(binary)
-	if err != nil {
+	directoryPath := filepath.Dir(ownExe)
+	injector := filepath.Join(directoryPath, "SkyTunePresentMon.exe")
+	hook := filepath.Join(directoryPath, "SkyTuneHook.dll")
+	if hash, err := fileHash(injector); err != nil || hash != injectorHash {
 		return 10
 	}
-	hash := sha256.New()
-	_, err = io.Copy(hash, file)
-	file.Close()
-	if err != nil || hex.EncodeToString(hash.Sum(nil)) != presentMonHash {
+	if hash, err := fileHash(hook); err != nil || hash != hookHash {
 		return 10
 	}
-	output, err := os.OpenFile(filepath.Join(directory, "frames.csv"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
-		return 10
-	}
-	defer output.Close()
 	errors, err := os.OpenFile(filepath.Join(directory, "capture.log"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return 10
 	}
 	defer errors.Close()
-	session := "SkyTune-" + filepath.Base(directory)
-	targetOption, targetValue := "--process_name", process
+	targetOption, targetValue := "--process", process
 	if *processID > 0 {
-		targetOption, targetValue = "--process_id", flag.Lookup("process-id").Value.String()
+		targetOption, targetValue = "--process-id", flag.Lookup("process-id").Value.String()
 	}
-	command := exec.Command(binary, targetOption, targetValue, "--output_stdout", "--no_console_stats",
-		"--no_track_input",
-		"--delay", "8", "--timed", flag.Lookup("seconds").Value.String(), "--terminate_after_timed", "--session_name", session)
-	command.Stdout, command.Stderr = output, errors
+	command := exec.Command(injector, "--folder", directory, "--delay", "8", "--seconds", flag.Lookup("seconds").Value.String(),
+		targetOption, targetValue)
+	command.Stdout, command.Stderr = errors, errors
 	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	if command.Start() != nil {
 		return 10
@@ -121,18 +128,11 @@ func run() int {
 		case <-ticker.C:
 			_, cancel := os.Stat(filepath.Join(directory, "cancel"))
 			if cancel == nil || time.Now().After(deadline) {
-				stop := exec.Command(binary, "--session_name", session, "--terminate_existing_session")
-				stop.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-				stop.Start()
 				select {
 				case <-done:
 				case <-time.After(2 * time.Second):
 					command.Process.Kill()
 					<-done
-				}
-				if stop.Process != nil {
-					stop.Process.Kill()
-					stop.Wait()
 				}
 				return 2
 			}

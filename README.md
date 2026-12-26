@@ -2,13 +2,17 @@
 
 A Windows game library, measured performance tests and NVIDIA game-profile controls, with dedicated graphics and maintenance tools for Microsoft Flight Simulator 2020/2024. Created by **Sierra Originals**, powered by **Trimline Engine**.
 
-[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sammy-avgeek.my.canva.site/skytune) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/channel/UChwInfAzg8ZircKuO2a22nA)
+[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sammy-avgeek.my.canva.site/skytune) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/@Sierra-Originals)
 
 ## Install or update
 
-Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) and run it directly. If downloading the Windows ZIP from Flightsim.to, extract it first and run **SkyTuneSetup.exe**. Review the terms, choose shortcuts and install. To upgrade, choose your existing SkyTune installation folder. Setup includes the Electron app, Python Trimline backend and Intel PresentMon recorder. No renderer download is required. The Windows installer is unsigned.
+Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) and run it directly. If downloading the Windows ZIP from Flightsim.to, extract it first and run **SkyTuneSetup.exe**. Review the terms, choose shortcuts and install. To upgrade, choose your existing SkyTune installation folder. Setup includes the Electron app, Python Trimline backend and SkyTune Capture recorder. No renderer download is required. The Windows installer is unsigned.
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
+
+## v4.0.0
+
+SkyTune v4 adds a **Performance Dashboard**, a **Guided Tuning Wizard**, **Readiness 2.0** with Check all games and saved readiness, **Game Library 2.0** filters, sorting and badges, **profile share codes**, a **What's new** dialog, compact mode, a custom accent colour and the SkyTune v4 brand trailer inside the app. See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
 ## v3.4.0
 
@@ -31,13 +35,13 @@ Screenshot uses controlled test data. Actual game measurements depend on the ren
 
 ## Compatibility
 
-Any selectable Windows gameplay EXE can be added. Recording depends on Windows recording permissions, PresentMon and the rendering path. Protected games and some launchers may hide their gameplay EXE or suppress usable frame events. Do not change WindowsApps permissions. New or unknown launcher metadata can be handled through manual EXE selection.
+Any selectable Windows gameplay EXE can be added. Recording uses SkyTune Capture, a small in-game hook that works without administrator rights for same-user games and supports DirectX 9, 11 and 12. Press Insert or Ctrl+Shift+O in-game to open the SkyTune Capture menu with the warm-up countdown, recording progress, live FPS and Start now, Cancel and Hide controls; in December the menu is Christmas-themed. Protected games and some launchers may hide their gameplay EXE or block the hook. Do not change WindowsApps permissions. New or unknown launcher metadata can be handled through manual EXE selection.
 
 Measurements describe application presents, not final displayed or generated FPS. Repeat comparable scenes and warm up shader caches before drawing conclusions. No universal FPS improvement is promised.
 
 ## Performance Bottleneck Finder (3.3.0)
 
-New recordings collect CPU busy, GPU busy and CPU wait timings with the included PresentMon recorder. The finder distinguishes likely CPU or GPU limits, closely matched load, possible frame caps and inconclusive data. It shows median timings, timing coverage, a target frame-time budget and a separate p99 spike check. Its text report includes the test scene, settings, evidence and next steps.
+New recordings collect CPU busy and CPU wait timings with the included SkyTune Capture recorder. Older PresentMon recordings with GPU busy timings remain readable. The finder distinguishes likely CPU or GPU limits, closely matched load, possible frame caps and inconclusive data. It shows median timings, timing coverage, a target frame-time budget and a separate p99 spike check. Its text report includes the test scene, settings, evidence and next steps.
 
 Older recordings remain available for comparisons. If they lack CPU / GPU timings, the finder asks for a new recording. Analysis is local and does not change game or driver settings. CPU busy is elapsed frame preparation time, not processor utilization; scheduling and engine waits can affect it. Results describe the recorded scene and need confirmation through repeated comparisons. See [the measurement contract](source/docs/PERFORMANCE_BOTTLENECK_FINDER.md).
 
@@ -51,7 +55,7 @@ The DLSS 5 / experimental neural-rendering feature and its installer downloads h
 
 ## Development
 
-Electron interface, Python backend and Go setup. Build with `source/build_desktop.ps1`, the locked Forge dependencies and a checksum-verified Electron archive. Intel PresentMon is distributed with its licence.
+Electron interface, Python backend and Go setup. Build with `source/build_desktop.ps1`, the locked Forge dependencies and a checksum-verified Electron archive. SkyTune Capture is built from source in source/native/skytune-capture.
 
 Focused automated checks cover disposable games, saved frame-data fixtures and mocked driver/recorder operations. Live gameplay across every title has not been validated.
 

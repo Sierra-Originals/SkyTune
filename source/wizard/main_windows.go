@@ -163,6 +163,9 @@ func utf16(value string) *uint16 {
 
 func main() {
 	runtime.LockOSThread()
+	openSetupLog()
+	defer closeSetupLog()
+	setupLog("SkyTune Setup %s starting with arguments %q", release.Version, os.Args[1:])
 	ole32.NewProc("CoInitializeEx").Call(0, 2)
 	defer ole32.NewProc("CoUninitialize").Call()
 	user32.NewProc("SetProcessDPIAware").Call()
@@ -172,9 +175,66 @@ func main() {
 			uintptr(unsafe.Pointer(utf16("SkyTune Setup"))), 0x10)
 		return
 	}
-	current = &setupWindow{location: filepath.Join(root, "Programs", "SkyTune"), createShortcut: true,
+	location := filepath.Join(root, "Programs", "SkyTune")
+	if silent, target, relaunch := setupArguments(os.Args[1:], location); silent {
+		os.Exit(runSilent(target, relaunch))
+	}
+	current = &setupWindow{location: location, createShortcut: true,
 		done: make(chan completion, 1)}
 	current.run()
+}
+
+func setupArguments(args []string, defaultLocation string) (bool, string, bool) {
+	silent, location, relaunch := false, defaultLocation, false
+	for _, arg := range args {
+		switch {
+		case strings.EqualFold(arg, "/S"):
+			silent = true
+		case strings.EqualFold(arg, "/R"):
+			relaunch = true
+		case len(arg) > 3 && strings.EqualFold(arg[:3], "/D="):
+			location = strings.Trim(arg[3:], `"`)
+		}
+	}
+	return silent, location, relaunch
+}
+
+func runSilent(location string, relaunch bool) int {
+	target, err := installTarget(location)
+	if err != nil {
+		setupLog("target error: %v", err)
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	setupLog("silent install to %s", target)
+	if err := closeSkyTune(target, false, 0); err != nil {
+		setupLog("running app error: %v", err)
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if err := checkSpace(target); err != nil {
+		setupLog("space error: %v", err)
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	register := func(folder string, manifest installstate.Manifest) error {
+		return installstate.Register(folder, manifest)
+	}
+	result, err := install(packageZIP, target, nil, register)
+	if err != nil {
+		setupLog("install error: %v", err)
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	setupLog("installed %s to %s (previous backup: %s)", release.Version, result.executable, result.previous)
+	if relaunch {
+		process := exec.Command(result.executable)
+		process.Dir = filepath.Dir(result.executable)
+		if err := process.Start(); err == nil {
+			_ = process.Process.Release()
+		}
+	}
+	return 0
 }
 
 func (w *setupWindow) px(n int) uintptr { return uintptr(int(float64(n)*w.scale + 0.5)) }
@@ -314,7 +374,7 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 		if current.busy {
 			current.percent = int(wParam)
 
-			phase := "Installing SkyTune and PresentMon"
+			phase := "Installing SkyTune and SkyTune Capture"
 			text := fmt.Sprintf("%d%% · %s", current.percent, phase)
 			progress := utf16(text)
 			user32.NewProc("SetWindowTextW").Call(current.progressLabel, uintptr(unsafe.Pointer(progress)))
@@ -332,6 +392,9 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 		current.busy = false
 		if completed.err == nil {
 			current.result, current.page = completed.result, pageComplete
+			setupLog("installed %s to %s (previous backup: %s)", release.Version, completed.result.executable, completed.result.previous)
+		} else {
+			setupLog("install error: %v", completed.err)
 		}
 		current.render()
 		if completed.err != nil {
@@ -401,13 +464,16 @@ func (w *setupWindow) render() {
 	w.heading = w.control("STATIC", title, 0, 28, 96, 564, 30, 0, 0, w.title)
 	if w.busy {
 		w.label("Setting up SkyTune for this Windows account.", 136, 36)
-		w.progressLabel = w.control("STATIC", "Installing SkyTune and PresentMon…", 0, 28, 212, 564, 42, 0, 0, w.small)
+		w.progressLabel = w.control("STATIC", "Installing SkyTune and SkyTune Capture…", 0, 28, 212, 564, 42, 0, 0, w.small)
 		return
 	}
 	if w.page == pageComplete {
 		w.percent = 100
-		w.label("SkyTune and PresentMon are installed and ready for your games.", 136, 30)
+		w.label("SkyTune and SkyTune Capture are installed and ready for your games.", 136, 30)
 		detail := "Manage your installation in Windows Settings → Apps → Installed apps."
+		if w.result.previous != "" {
+			detail = "Previous version backed up beside this folder until the next update."
+		}
 		if w.result.shortcut != "" {
 			detail = w.result.shortcut
 		}
@@ -417,7 +483,7 @@ func (w *setupWindow) render() {
 		user32.NewProc("SetFocus").Call(w.next)
 		return
 	}
-	w.label("Game benchmarks, NVIDIA profiles and MSFS graphics tools. Intel PresentMon is included. No extra renderer downloads are required.", 134, 44)
+	w.label("Game benchmarks, NVIDIA profiles and MSFS graphics tools. SkyTune Capture is included. No extra renderer downloads are required.", 134, 44)
 	w.locationInfo = w.control("STATIC", "", 0, 28, 181, 564, 36, 0, 0, w.small)
 	w.readOnly = w.control("EDIT", strings.ReplaceAll(terms, "\n", "\r\n"), idAgreement, 42, 236, 538, 164,
 		wsTabStop|0x0800|0x0004|0x0040|0x00200000, 0, w.normal)
@@ -446,8 +512,13 @@ func (w *setupWindow) refreshTarget() {
 	w.rememberLocation()
 	caption, detail := "Install SkyTune", "Windows x64 · Version "+release.Version+" · Created by Sierra Originals"
 	if installed, err := installstate.Read(w.location); err == nil {
-		caption = "Update SkyTune"
-		detail = fmt.Sprintf("Version %s found here. Setup keeps a copy before updating to %s.", installed.Version, release.Version)
+		if installed.Version == release.Version {
+			caption = "Repair SkyTune"
+			detail = fmt.Sprintf("Version %s is already installed here. Setup will reinstall it and keep a backup.", installed.Version)
+		} else {
+			caption = "Update SkyTune"
+			detail = fmt.Sprintf("Version %s found here. Setup keeps a copy before updating to %s.", installed.Version, release.Version)
+		}
 	}
 	setText := user32.NewProc("SetWindowTextW")
 	setText.Call(w.heading, uintptr(unsafe.Pointer(utf16(caption))))
@@ -566,6 +637,17 @@ func (w *setupWindow) advance() {
 		w.alert(err.Error())
 		return
 	}
+	if err := closeSkyTune(folder, true, w.hwnd); err != nil {
+		setupLog("running app error: %v", err)
+		w.alert(err.Error())
+		return
+	}
+	if err := checkSpace(folder); err != nil {
+		setupLog("space error: %v", err)
+		w.alert(err.Error())
+		return
+	}
+	setupLog("installing %s to %s", release.Version, folder)
 	w.location, w.busy, w.percent = folder, true, 0
 	_, existing := installstate.Read(folder)
 	w.updating = existing == nil

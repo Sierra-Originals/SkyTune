@@ -142,14 +142,35 @@ class BottleneckTests(unittest.TestCase):
         self.assertNotIn('timing', readout_values(corrupt))
         self.assertEqual(readout_values(corrupt)['present_fps'], metrics['present_fps'])
 
-    def test_normal_and_permission_helper_enable_same_default_gpu_metrics(self):
+    def test_capture_tool_and_permission_helper_use_the_same_verified_binaries(self):
         source = Path(__file__).resolve().parents[1]
         for file in (source / 'trimline_presentmon.py', source / 'wizard/cmd/capture/main_windows.go'):
             content = file.read_text()
-            self.assertIn('--no_track_input', content)
-            self.assertNotIn('--no_track_gpu', content)
-            self.assertNotIn('--no_track_display', content)
-            self.assertNotIn('--v1_metrics', content)
+            self.assertIn('SkyTunePresentMon.exe', content)
+            self.assertIn('SkyTuneHook.dll', content)
+        hook = (source / 'native/skytune-capture/hook.c').read_text()
+        for column in ('MsBetweenPresents', 'MsCPUBusy', 'MsGPUBusy', 'MsCPUWait'):
+            self.assertIn(column, hook)
+
+    def test_hook_capture_uses_cpu_only_timings_without_fabricating_gpu(self):
+        header = 'Application,ProcessID,SwapChainAddress,CaptureMethod,MsBetweenPresents,MsInPresentAPI,MsCPUBusy,MsCPUWait,MsGPUBusy,MsGPUWait\n'
+        file = self.root / 'hook.csv'
+        file.write_text(header + 'Game.exe,123,0x1,SkyTuneHook,20,0.2,19.8,0.2,0,0\n' * 1500)
+        metrics = frame_summary(file, 'Game.exe', 30, 123)
+        self.assertEqual(metrics['timing']['version'], 2)
+        self.assertEqual(metrics['timing']['cpu_busy_ms'], 19.8)
+        self.assertEqual(analyze(metrics)['status'], 'check_cap')
+        self.assertEqual(analyze(metrics, limiter='off')['status'], 'cpu')
+        self.assertEqual(analyze(metrics, limiter='on')['status'], 'limited')
+        file.write_text(header + 'Game.exe,123,0x1,SkyTuneHook,20,15,5,15,0,0\n' * 1500)
+        metrics = frame_summary(file, 'Game.exe', 30, 123)
+        self.assertEqual(analyze(metrics)['status'], 'check_cap')
+        self.assertEqual(analyze(metrics, limiter='off')['status'], 'gpu')
+        self.assertEqual(analyze(metrics, limiter='on')['status'], 'limited')
+        for change in ({'samples': 99}, {'cpu_busy_pct': 101}, {'frame_ms': 0}, {'cpu_wait_ms': -1}):
+            with self.subTest(change=change):
+                data = {**metrics, 'timing': {**metrics['timing'], **change}}
+                self.assertEqual(analyze(data)['status'], 'insufficient')
 
 
 if __name__ == '__main__':

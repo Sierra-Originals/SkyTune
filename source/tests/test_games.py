@@ -121,13 +121,16 @@ class GamesTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.engine.game_target(self.game['id'])
 
     def test_recording_targets_game_and_captures_only_verified_binary(self):
-        recorder = PresentMon(); recorder.binary = self.root / 'PresentMon.exe'; recorder.binary.write_bytes(b'verified fixture')
+        recorder = PresentMon(); recorder.binary = self.root / 'SkyTunePresentMon.exe'; recorder.binary.write_bytes(b'verified fixture')
+        hook = recorder.binary.with_name('SkyTuneHook.dll'); hook.write_bytes(b'verified hook')
         child = Mock(); child.poll.return_value = None
         with patch('trimline_presentmon.SHA256', hashlib.sha256(recorder.binary.read_bytes()).hexdigest()), \
+             patch('trimline_presentmon.HOOK_SHA256', hashlib.sha256(hook.read_bytes()).hexdigest()), \
              patch('trimline_presentmon.subprocess.Popen', return_value=child) as launch:
             result = recorder.start_process(self.exe.name, 'game:' + self.game['id'], {}, 30)
             args = launch.call_args.args[0]
-            self.assertEqual(args[args.index('--process_name') + 1], self.exe.name)
+            self.assertEqual(args[args.index('--process') + 1], self.exe.name)
+            self.assertEqual(args[args.index('--seconds') + 1], '30')
             self.assertEqual(result['state'], 'recording')
             child.poll.return_value = 0; recorder.cancel()
         recorder.binary.write_bytes(b'changed')
@@ -183,6 +186,63 @@ class GamesTests(unittest.TestCase):
             apply.assert_not_called()
         with patch('trimline_engine.game_running', return_value=False), patch.object(self.engine.game_driver, 'apply', return_value={'changed':1}) as apply:
             self.assertEqual(self.engine.game_nvidia_apply('token'), {'changed':1})
+
+    def test_readiness_reports_what_is_ready_without_touching_the_game(self):
+        before = self.exe.read_bytes()
+        result = self.engine.game_readiness(self.game['id'])
+        row = result['items'][0]
+        self.assertEqual((row['id'], row['name']), (self.game['id'], 'Racing Game'))
+        states = {check['id']: check['state'] for check in row['checks']}
+        self.assertEqual(states['game_files'], 'ready')
+        self.assertEqual(states['benchmarks'], 'attention')
+        self.assertTrue(row['warnings'])
+        self.assertIn('does not install, launch or change', result['note'])
+        self.assertEqual(self.exe.read_bytes(), before)
+        self.assertEqual(len(self.engine.game_readiness()['items']), 1)
+        with self.assertRaises(ValueError): self.engine.game_readiness('missing')
+
+    def test_readiness_follows_saved_tests_and_a_missing_executable(self):
+        self.sample(); self.engine.game_benchmark_save(self.game['id'], 'sample', 'Baseline', 'Track', 'High')
+        row = self.engine.game_readiness(self.game['id'])['items'][0]
+        states = {check['id']: check['state'] for check in row['checks']}
+        self.assertEqual(states['benchmarks'], 'ready')
+        self.assertIn('1 saved test', next(check['detail'] for check in row['checks'] if check['id'] == 'benchmarks'))
+        self.assertFalse(any('No saved test' in warning for warning in row['warnings']))
+        self.exe.unlink()
+        gone = self.engine.game_readiness(self.game['id'])['items'][0]
+        self.assertEqual({check['id']: check['state'] for check in gone['checks']}['game_files'], 'unavailable')
+        self.assertEqual(gone['state'], 'unavailable')
+        self.assertTrue(any('missing' in warning for warning in gone['warnings']))
+        self.assertEqual(self.engine.game_readiness()['counts']['unavailable'], 1)
+
+    def test_readiness_reads_a_graphics_api_hint_from_the_game_folder(self):
+        (self.exe.parent / 'dxgi.dll').write_bytes(b'fixture')
+        row = self.engine.game_readiness(self.game['id'])['items'][0]
+        self.assertEqual(row['api'], 'DirectX 11')
+        self.assertIn('DirectX 11', next(check['detail'] for check in row['checks'] if check['id'] == 'graphics_api'))
+        (self.exe.parent / 'dxgi.dll').unlink(); (self.exe.parent / 'vulkan-1.dll').write_bytes(b'fixture')
+        self.assertEqual(self.engine.game_readiness(self.game['id'])['items'][0]['api'], 'Vulkan')
+
+    def test_workflow_asks_for_a_baseline_before_a_change(self):
+        first = self.engine.game_workflow(self.game['id'])
+        self.assertEqual((first['stage'], first['index']), ('Baseline', 0))
+        self.assertEqual([step['current'] for step in first['steps']], [True, False, False, False])
+        self.assertIn('baseline', first['next'].lower())
+
+    def test_workflow_advances_with_saved_tests_and_a_comparison(self):
+        one = self.engine.game_workflow(self.game['id'])
+        self.assertEqual(one['index'], 0)
+        runs = [{'id': 'a'}, {'id': 'b'}]
+        with patch.object(self.engine.games, 'benchmarks', return_value={'items': runs}):
+            self.assertEqual(self.engine.game_workflow(self.game['id'])['index'], 1)
+            chosen = self.engine.game_workflow(self.game['id'], 'a', 'b')
+        self.assertEqual((chosen['stage'], chosen['index']), ('Repeat to confirm', 3))
+        self.assertEqual([step['done'] for step in chosen['steps']], [True, True, True, False])
+
+    def test_workflow_asks_for_two_different_tests_before_confirming(self):
+        with patch.object(self.engine.games, 'benchmarks', return_value={'items': [{'id': 'a'}, {'id': 'a'}]}):
+            row = self.engine.game_workflow(self.game['id'], 'a', 'a')
+        self.assertEqual((row['stage'], row['index']), ('Changed one option', 1))
 
     def test_steam_parser_rejects_unbalanced_input(self):
         with self.assertRaises(ValueError): vdf('"AppState" { "name" "Game"')

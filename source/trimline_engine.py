@@ -28,9 +28,11 @@ from trimline_advanced import describe as describe_advanced, plan as plan_advanc
 import trimline_ai_settings
 from trimline_app_updates import AppUpdates
 from trimline_drafts import SettingsDrafts, draft_key, clean_values
-from trimline_games import GameLibrary, clean_text as game_text, running as game_running, game_process_id, performance_insights
+from trimline_games import (GameLibrary, clean_text as game_text, running as game_running, game_process_id,
+                            performance_insights, readiness_checks, workflow)
 from trimline_nvidia import DriverSession
 from trimline_bottleneck import analyze as analyze_bottleneck, report as bottleneck_report
+import trimline_profiles as game_profiles
 
 
 DISPLAY_PREFERENCES = {"Video/AntiAliasing", "Video/FrameGeneration", "Video/DLSSG", "Video/NBFramesToGenerate",
@@ -74,8 +76,11 @@ class TrimlineEngine:
         self.presentmon = PresentMon()
         self.library = SimulatorLibrary()
         self.games = GameLibrary()
-        self.game_driver = NvidiaControls(session=lambda exe: DriverSession(None, executable=exe))
+        self.game_driver = NvidiaControls(session=lambda edition, exe=None: DriverSession(None, executable=exe or edition))
         self.game_driver_id = None
+        self.game_profile_review = None
+        self.game_profile_id = None
+        self.game_profile_item = None
 
     def game_library(self):
         return self.games.list()
@@ -137,13 +142,86 @@ class TrimlineEngine:
     def game_report(self, item_id, first_id, second_id):
         result = self.game_compare(item_id, first_id, second_id)
         lines = ['SkyTune game benchmark comparison', result['first']['game'],
-                 'Presented frame intervals measured with Intel PresentMon; generated/displayed FPS is not measured.', '']
+                 'Presented frame intervals measured with SkyTune Capture; generated/displayed FPS is not measured.', '']
         for heading, row in (('Baseline', result['first']), ('After', result['second'])):
             lines += [heading + ': ' + row['name'], 'Recorded: ' + row['created'],
                       'Scene: ' + (row['scene'] or 'Not recorded'), 'Settings: ' + (row['settings'] or 'Not recorded')]
         lines += ['', *[f"{row['label']}: {row['before']} → {row['after']} ({row['delta']:+g})" for row in result['changes']],
                   '', *result['warnings'], 'A single comparison is not proof of a repeatable improvement.']
         return {'text': '\n'.join(lines)}
+
+    def game_profiles(self):
+        """Preset and saved tuning profiles for Windows games, separate from MSFS graphics presets."""
+        return {"presets": game_profiles.preset_list(),
+                "controls": game_profiles.driver_choices_for_profile(),
+                "ingame": [{"id": key, "label": label, "hint": hint}
+                           for key, (label, hint) in game_profiles.INGAME_FIELDS.items()],
+                "saved": game_profiles.list_profiles(self.games.root)}
+
+    def game_profile_save(self, profile):
+        if not isinstance(profile, dict):
+            raise ValueError("Choose the game profile to save.")
+        return game_profiles.save_profile(self.games.root, profile)
+
+    def game_profile_delete(self, profile_id):
+        return {"deleted": game_profiles.delete_profile(self.games.root, profile_id)}
+
+    def game_profile_preview(self, item_id, profile_id=None, preset=None, values=None):
+        """Read this game's NVIDIA profile and say what a tuning profile would change. Nothing is written."""
+        game = self.games.get(item_id)
+        if game is None:
+            raise ValueError('Choose a game from the library first.')
+        self.game_profile_review = None
+        self.game_profile_id = None
+        self.game_profile_item = None
+        if profile_id:
+            saved = next((row for row in game_profiles.list_profiles(self.games.root) if row["id"] == profile_id), None)
+            if saved is None:
+                raise ValueError('Choose a saved game profile.')
+            profile = saved
+        elif preset:
+            if preset not in game_profiles.PRESETS:
+                raise ValueError('Choose a tuning preset from the list.')
+            data = game_profiles.PRESETS[preset]
+            profile = {"id": "", "name": data["name"], "game": game["name"], "preset": preset,
+                       "note": data["summary"], "driver": dict(data["driver"]), "ingame": {}}
+        else:
+            if not isinstance(values, dict) or set(values) - game_profiles.DRIVER_SETTINGS.keys():
+                raise ValueError('Choose driver settings from the controls shown.')
+            profile = {"id": "", "name": "Custom", "game": game["name"], "preset": "custom", "note": "",
+                       "driver": dict(values), "ingame": {}}
+        try:
+            with self.game_driver.session(None, game['process']) as driver:
+                current = driver.snapshot()
+        except ValueError as error:
+            raise ValueError(str(error)) from error
+        proposed, skipped = game_profiles.plan_game(profile, current)
+        changes = game_profiles.change_rows(proposed, current)
+        token = uuid4().hex
+        self.game_profile_review = {"token": token, "item_id": item_id, "profile": profile,
+                                    "before": current, "targets": proposed}
+        self.game_profile_id = item_id
+        self.game_profile_item = game['process']
+        advice = game_profiles.game_display_advice(self.check_hardware(), profile.get("ingame", {}), hags_enabled())
+        return {"token": token, "profile": profile, "changes": changes, "skipped": skipped,
+                "profile_name": current["profile"], "exe": current["exe"],
+                "applications": current["applications"], "ingame": profile.get("ingame", {}), "advice": advice}
+
+    def game_profile_apply(self, token):
+        review = self.game_profile_review
+        if not review or review["token"] != token or not review["targets"]:
+            raise ValueError('Review the game profile changes before applying them.')
+        game = self.games.get(review["item_id"])
+        status = game_running(game['process'])
+        if status is not False:
+            raise ValueError('Close the selected game before saving driver settings.' if status else
+                             'Windows could not verify that the game is closed. Try again.')
+        result = self.game_driver.apply_profile({**review, "edition": None, "executable": game['process'],
+                                                 "directory": self.games.root / review["item_id"] / 'driver-backups'})
+        self.game_profile_review = None
+        self.workspace.record(None, "Game driver profile applied",
+                              f"{result['changed']} driver settings · {review['profile']['name']} · {game['name']}")
+        return result
 
     def game_nvidia_scan(self, item_id):
         game = self.games.get(item_id)
@@ -164,6 +242,30 @@ class TrimlineEngine:
         result = self.game_driver.preview(game['process'], self.games.root / item_id / 'driver-backups', values or {}, restore)
         self.game_driver_id = item_id
         return result
+
+    def game_readiness(self, item_id=None):
+        """Say what is ready for a library entry, or for the whole library, without touching a game."""
+        items = self.games.list()['items']
+        if item_id is not None:
+            item = next((row for row in items if row['id'] == item_id), None)
+            if item is None:
+                raise ValueError('Choose a game from the library first.')
+            items = [item]
+        results = []
+        for item in items:
+            runs = len(self.games.benchmarks(item['id'])['items'])
+            last = self.games.benchmarks(item['id'])['items'][:1]
+            results.append(readiness_checks(item, {}, item['available'], runs, last))
+        counts = {'ready': 0, 'attention': 0, 'unavailable': 0}
+        for row in results:
+            counts[row['state']] += 1
+        return {'items': results, 'counts': counts,
+                'note': 'Readiness uses the library and the files in each game folder. It does not install, launch or change anything.'}
+
+    def game_workflow(self, item_id, first_id=None, second_id=None):
+        """Say where a game is in the measure, change and compare loop."""
+        rows = self.games.benchmarks(item_id)['items']
+        return workflow(rows, first_id, second_id)
 
     def game_nvidia_apply(self, token):
         game = self.games.get(self.game_driver_id)
@@ -453,6 +555,18 @@ class TrimlineEngine:
     def app_update_check(self):
         return AppUpdates().check()
 
+    def app_update_plan(self):
+        return AppUpdates().update_plan()
+
+    def app_update_download(self):
+        return AppUpdates().download_update()
+
+    def app_update_download_state(self):
+        return AppUpdates().download_state()
+
+    def app_update_install(self, launch=None):
+        return AppUpdates().install_update(launch=launch)
+
     def ai_settings_save(self, provider, base_url="", model="", key=""):
         return trimline_ai_settings.save(provider, base_url, model, key)
 
@@ -646,7 +760,7 @@ class TrimlineEngine:
                  f"Baseline conditions: {first['scenario'] or 'Not recorded'}", f"After conditions: {second['scenario'] or 'Not recorded'}",
                  "", assessment["title"], ""]
         if any(result["captures"]):
-            methods = [f"PresentMon · {seconds} s" if seconds else "DevMode" for seconds in result["captures"]]
+            methods = [f"SkyTune Capture · {seconds} s" if seconds else "DevMode" for seconds in result["captures"]]
             lines.append("Recording methods: " + " → ".join(methods))
         for row in result["metrics"]:
             lines.append(f"{row['label']}: {row['before']} → {row['after']} ({row['change']}, {row['percent']})")
@@ -1030,11 +1144,12 @@ def serve():
              "simulator_library", "library_add", "library_update", "library_remove", "simulator_folder",
              "preflight", "preflight_save", "preflight_task", "preflight_finish", "finish_setup", "session_history", "session_report",
              "display_controls", "display_preview",
-             "advanced_controls", "advanced_preview", "ai_settings", "ai_settings_save", "ai_key_remove", "app_update_status", "app_update_check", "finish_tour",
+             "advanced_controls", "advanced_preview", "ai_settings", "ai_settings_save", "ai_key_remove", "app_update_status", "app_update_check", "app_update_plan", "app_update_download", "app_update_download_state", "app_update_install", "finish_tour",
              "drafts", "draft_save", "draft_resume", "draft_clear",
              "game_library", "game_discover", "game_steam_folder", "game_add", "game_update", "game_remove", "game_target",
              "game_benchmarks", "game_capture_start", "game_benchmark_save", "game_compare", "game_report", "game_bottleneck",
-             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply")
+             "game_nvidia_scan", "game_nvidia_preview", "game_nvidia_apply", "game_readiness", "game_workflow",
+             "game_profiles", "game_profile_save", "game_profile_delete", "game_profile_preview", "game_profile_apply")
     commands = {name: getattr(engine, name) for name in names}
     for line in sys.stdin:
         request_id = None

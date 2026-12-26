@@ -8,13 +8,13 @@ Game Library opens by default and requires no MSFS settings file. Steam library 
 
 Steam-linked games launch through Steam. Other entries launch the selected EXE without shell commands or elevated permissions. If a game needs its own launcher, open it normally there before recording.
 
-PresentMon verifies its bundled binary before recording and targets the selected executable's verified running process ID. A different game with the same EXE filename is not substituted. Recording still depends on the game's rendering path and Windows permissions. Application presents are not final displayed or generated FPS.
+SkyTune Capture verifies its bundled controller and hook DLL before recording and targets the selected executable's verified running process ID. A different game with the same EXE filename is not substituted. During a recording session, pressing Insert or Ctrl+Shift+O shows a topmost in-game menu with the warm-up countdown, recording progress, live FPS and Start now, Cancel and Hide controls; in December the menu uses the Christmas theme. The menu works in windowed and borderless games and may not appear in exclusive fullscreen. Recording still depends on the game's rendering path and Windows permissions. Application presents are not final displayed or generated FPS.
 
 NVIDIA controls update supported settings in an existing per-application driver profile. Writes require preview, confirmation and a closed game. Recovery records and shared-profile executable counts are retained. No global driver settings are changed.
 
 ## Performance Bottleneck Finder
 
-Game Library analyses a selected saved recording locally. PresentMon default metrics provide paired CPU busy, GPU busy and CPU wait times for the verified process and its primary swap chain. Hardware assessment requires at least 100 paired frames and 80% coverage. CPU results additionally require user-reported cap / V-Sync-off context. Scheduling and game-engine waits can affect these estimates. Inconclusive data stays inconclusive; no hardware fault, upgrade recommendation or promised gain is inferred.
+Game Library analyses a selected saved recording locally. SkyTune Capture provides CPU busy and CPU wait times for the verified process and its primary swap chain; older PresentMon recordings with GPU busy times remain readable. Hardware assessment requires at least 100 paired frames and 80% coverage. CPU results additionally require user-reported cap / V-Sync-off context. Scheduling and game-engine waits can affect these estimates. Inconclusive data stays inconclusive; no hardware fault, upgrade recommendation or promised gain is inferred.
 
 A target presented-FPS budget and p99 spike check are independent of the workload verdict. Saved interval-only tests remain readable and comparable but need a new recording for CPU / GPU evidence. Reports are exported through a Save dialog. No settings or driver values are changed by analysis. See docs/PERFORMANCE_BOTTLENECK_FINDER.md in the app source for the thresholds and limitations.
 
@@ -24,7 +24,7 @@ MSFS 2020/2024 retains native graphics editing, PC/VR profiles, saved drafts, pr
 
 ## Removed renderer
 
-The DLSS 5 / experimental NR UI, backend actions, linking, configuration writes, model controls and installer downloader were removed in 3.2. Setup includes the app and verified PresentMon recorder. It performs no optional model download. Existing AppData, backups and renderer files already deployed into games are preserved.
+The DLSS 5 / experimental NR UI, backend actions, linking, configuration writes, model controls and installer downloader were removed in 3.2. Setup includes the app and verified SkyTune Capture recorder. It performs no optional model download. Existing AppData, backups and renderer files already deployed into games are preserved.
 
 ## Data and validation
 

@@ -92,17 +92,23 @@ try {
     & $Npm --prefix $desktop run package -- --platform=win32 --arch=x64
     if ($LASTEXITCODE -ne 0) { throw 'Electron Forge packaging failed.' }
     $app = Join-Path $env:SKYTUNE_FORGE_OUT 'SkyTune-win32-x64'
-    $presentMon = Join-Path $PSScriptRoot 'vendor\presentmon'
-    & $Python -c 'from hashlib import file_digest; from trimline_presentmon import SHA256, bundled_executable; f = bundled_executable().open("rb"); raise SystemExit(file_digest(f, "sha256").hexdigest() != SHA256)'
-    if ($LASTEXITCODE -ne 0) { throw 'The bundled Intel PresentMon binary could not be verified.' }
-    $presentMonTarget = New-Item -ItemType Directory -Path (Join-Path $app 'resources\presentmon')
-    Copy-Item -LiteralPath (Join-Path $presentMon 'PresentMon.exe'), (Join-Path $presentMon 'LICENSE.txt') -Destination $presentMonTarget.FullName
+    $capture = Join-Path $PSScriptRoot 'vendor\skytune-capture'
+    $verifyCapture = @'
+from hashlib import file_digest
+from trimline_presentmon import SHA256, HOOK_SHA256, bundled_executable, bundled_hook
+ok = lambda p, h: file_digest(p.open("rb"), "sha256").hexdigest() == h
+raise SystemExit(not (ok(bundled_executable(), SHA256) and ok(bundled_hook(), HOOK_SHA256)))
+'@
+    $verifyCapture | & $Python -
+    if ($LASTEXITCODE -ne 0) { throw 'The bundled SkyTune Capture binaries could not be verified.' }
+    $captureTarget = New-Item -ItemType Directory -Path (Join-Path $app 'resources\capture')
+    Copy-Item -LiteralPath (Join-Path $capture 'SkyTunePresentMon.exe'), (Join-Path $capture 'SkyTuneHook.dll') -Destination $captureTarget.FullName
     Sign-ReleaseBinary (Join-Path $app 'SkyTune.exe')
     $uninstaller = Join-Path $app 'SkyTuneUninstall.exe'
     $icon = Join-Path $PSScriptRoot 'assets\app.ico'
     Push-Location wizard
     try {
-        $captureHelper = Join-Path $presentMonTarget.FullName 'SkyTuneCapture.exe'
+        $captureHelper = Join-Path $captureTarget.FullName 'SkyTuneCapture.exe'
         & $Go build -buildvcs=false -trimpath -ldflags '-s -w -H=windowsgui' -o $captureHelper ./cmd/capture
         if ($LASTEXITCODE -ne 0) { throw 'SkyTune recording helper build failed.' }
         & $Go build -buildvcs=false -trimpath -ldflags '-s -w -H=windowsgui' -o $uninstaller ./cmd/uninstall
@@ -110,8 +116,9 @@ try {
     } finally {
         Pop-Location
     }
-    & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]])' $uninstaller $icon
-    if ($LASTEXITCODE -ne 0) { throw 'Could not add the icon to the uninstaller.' }
+    $uninstallMetadata = Join-Path $PSScriptRoot 'assets\uninstall_version_info.txt'
+    & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; from PyInstaller.utils.win32 import versioninfo; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]]); versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[3]))' $uninstaller $icon $uninstallMetadata
+    if ($LASTEXITCODE -ne 0) { throw 'Could not add the icon and version information to the uninstaller.' }
     Sign-ReleaseBinary $uninstaller
     $captureMetadata = Join-Path $PSScriptRoot 'assets\capture_version_info.txt'
     & $Python -c 'import sys; from PyInstaller.utils.win32.icon import CopyIcons_FromIco; from PyInstaller.utils.win32 import versioninfo; CopyIcons_FromIco(sys.argv[1], [sys.argv[2]]); versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[3]))' $captureHelper $icon $captureMetadata
@@ -134,7 +141,7 @@ try {
     & $Python -c 'import sys; from PyInstaller.utils.win32 import versioninfo; versioninfo.write_version_info_to_executable(sys.argv[1], versioninfo.load_version_info_from_text_file(sys.argv[2]))' $setup $metadata
     if ($LASTEXITCODE -ne 0) { throw 'Could not add Windows version information to the Go installer.' }
     Sign-ReleaseBinary $setup
-    [IO.File]::Move($setup, (Join-Path $dist 'SkyTuneSetup.exe'), $true)
+    Move-Item -LiteralPath $setup -Destination (Join-Path $dist 'SkyTuneSetup.exe') -Force
     $status = if ($signingOptions.Count) { 'signed and verified' } else { 'unsigned' }
     Write-Output "Built dist\SkyTuneSetup.exe ($status)"
 } finally {

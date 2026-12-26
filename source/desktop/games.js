@@ -1,11 +1,42 @@
 'use strict';
 
-const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null};
+const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null, readinessByGame: {}, filter: 'all', sort: 'library'};
+try {
+  const stored = JSON.parse(localStorage.getItem('skytune-readiness') || '{}');
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) Object.assign(gameDesk.readinessByGame, stored);
+} catch { /* keep an empty readiness cache */ }
+function saveReadinessCache() {
+  try { localStorage.setItem('skytune-readiness', JSON.stringify(gameDesk.readinessByGame)); } catch { /* keep the session cache */ }
+}
 const gameNode = (tag, text, className = '') => {
   const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
 };
 const currentGame = () => gameDesk.items.find(row => row.id === gameDesk.selected);
 const gameSampleHeld = () => ['recording', 'ready'].includes(gameDesk.capture?.state);
+function gameCover(row) {
+  const name = (row?.name || '').toLocaleLowerCase();
+  if (name.includes('flight simulator')) return 'covers/msfs2024.jpg';
+  return '';
+}
+function gameReadinessState(row) {
+  const readiness = gameDesk.readinessByGame?.[row.id];
+  if (readiness) {
+    const attention = readiness.checks.filter(check => check.state !== 'ready').length;
+    return { attention, label: attention ? `${attention} need${attention === 1 ? 's' : ''} you` : 'Ready to test', state: readiness.state, api: readiness.api || '' };
+  }
+  return { attention: row.available ? 0 : 1, label: row.available ? 'Ready to test' : 'Needs attention', state: row.available ? 'ready' : 'unavailable', api: '' };
+}
+function updateReadinessSummary() {
+  const summary = el('games-readiness-summary');
+  if (!summary) return;
+  const rows = gameDesk.items;
+  if (!rows.length) { summary.textContent = ''; return; }
+  const cached = rows.filter(row => gameDesk.readinessByGame[row.id]);
+  if (!cached.length) { summary.textContent = 'Check all games to see what is ready to test.'; return; }
+  const ready = cached.filter(row => gameReadinessState(row).attention === 0).length;
+  const attention = cached.length - ready;
+  summary.textContent = `${cached.length} of ${rows.length} game${rows.length === 1 ? '' : 's'} checked · ${ready} ready · ${attention} need you. Readiness is saved on this PC.`;
+}
 
 function refreshGameControls() {
   const game = currentGame(), held = gameSampleHeld(), recording = gameDesk.capture?.state === 'recording';
@@ -35,17 +66,46 @@ async function showGames() {
   if (!currentGame()) gameDesk.selected = gameDesk.items[0]?.id || '';
   renderGameList();
   await renderGameDetail();
+  if (typeof showHomeWorkflow === 'function') await showHomeWorkflow();
 }
 
 function renderGameList() {
   const query = el('game-search').value.trim().toLocaleLowerCase();
-  const rows = gameDesk.items.filter(row => (!el('game-favourites').checked || row.favourite) && row.name.toLocaleLowerCase().includes(query));
+  let rows = gameDesk.items.filter(row => {
+    const readiness = gameReadinessState(row);
+    const matchesQuery = row.name.toLocaleLowerCase().includes(query);
+    const matchesFilter = gameDesk.filter === 'all' ||
+      (gameDesk.filter === 'ready' && readiness.attention === 0) ||
+      (gameDesk.filter === 'attention' && readiness.attention > 0) ||
+      (gameDesk.filter === 'favourites' && row.favourite);
+    return matchesQuery && matchesFilter;
+  });
+  if (gameDesk.sort === 'name') rows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  else if (gameDesk.sort === 'readiness') rows = [...rows].sort((a, b) => gameReadinessState(a).attention - gameReadinessState(b).attention || a.name.localeCompare(b.name));
   el('games-count').textContent = gameDesk.items.length + ' saved';
+  const sideCount = el('side-count');
+  if (sideCount) sideCount.textContent = String(gameDesk.items.length);
+  if (typeof updateHomeGreeting === 'function') updateHomeGreeting();
+  updateReadinessSummary();
   el('game-list').replaceChildren(...rows.map(row => {
     const button = document.createElement('button'); button.className = 'game-card'; button.dataset.gameId = row.id;
     button.classList.toggle('selected', row.id === gameDesk.selected); button.setAttribute('aria-pressed', String(row.id === gameDesk.selected));
-    button.append(gameNode('span', row.favourite ? '★' : row.name.slice(0, 1).toUpperCase(), 'game-monogram'),
-      gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
+    const cover = gameCover(row);
+    if (cover) {
+      const img = document.createElement('img'); img.className = 'game-cover'; img.src = cover; img.alt = ''; img.loading = 'lazy';
+      button.append(img);
+    } else {
+      button.append(gameNode('span', row.favourite ? '★' : row.name.slice(0, 1).toUpperCase(), 'game-monogram'));
+    }
+    button.append(gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
+    const readiness = gameReadinessState(row);
+    const badges = gameNode('span', '', 'game-badges');
+    badges.append(gameNode('span', row.store || (row.steam_id ? 'Steam' : 'Windows'), 'game-badge'));
+    if (readiness.api) badges.append(gameNode('span', readiness.api, 'game-badge'));
+    if (row.favourite) badges.append(gameNode('span', '★ Favourite', 'game-badge'));
+    button.append(badges);
+    button.append(gameNode('small', readiness.label, 'game-card-status' + (readiness.attention ? ' attention' : '')));
+    const dot = gameNode('span', '', 'game-status-dot' + (readiness.attention ? ' attention' : '')); dot.setAttribute('aria-hidden', 'true'); dot.title = readiness.label; button.append(dot);
     button.onclick = () => perform(async () => {
       if (gameSampleHeld()) return;
       gameDesk.selected = row.id; resetGameDriver(); renderGameList(); await renderGameDetail(true);
@@ -53,12 +113,15 @@ function renderGameList() {
     return button;
   }));
   if (!rows.length) el('game-list').append(gameNode('p', gameDesk.items.length ? 'No games match this filter.' : 'Your games will appear here.', 'empty'));
+  renderHomeGames();
 }
 
 async function renderGameDetail(reset = false) {
   const game = currentGame();
   el('game-detail').hidden = !game; el('game-empty').hidden = !!game;
   if (!game) return;
+  const hero = el('game-detail').querySelector('.game-hero');
+  if (hero) { const cover = gameCover(game); hero.style.setProperty('--game-cover', cover ? `url('${cover}')` : 'none'); }
   if (reset && typeof selectGamePane === 'function') selectGamePane('overview', false);
   el('game-name').textContent = game.name; el('game-edit-name').value = game.name;
   el('game-favourite').checked = game.favourite; el('game-notes').value = game.notes;
@@ -69,10 +132,44 @@ async function renderGameDetail(reset = false) {
     gameDesk.capture = null; el('game-test-name').value = ''; el('game-test-scene').value = ''; el('game-test-settings').value = '';
     el('game-capture-result').hidden = true; el('game-capture-progress').hidden = true;
     frameGraph('game-frame-graph', []);
-    el('game-record-status').textContent = 'Eight seconds to switch back to your game before recording starts.';
+    el('game-record-status').textContent = 'Eight seconds to switch back to your game before recording starts. Press Insert in-game for the SkyTune Capture menu.';
     el('game-record-elevated').hidden = true;
   }
   await loadGameTests();
+}
+
+async function checkGameReadiness() {
+  const game = currentGame();
+  if (!game) return;
+  el('game-readiness-status').textContent = 'Checking this game…';
+  const result = await api.gameReadiness(game.id);
+  const row = result.items[0];
+  gameDesk.readinessByGame[game.id] = row;
+  saveReadinessCache();
+  renderGameList();
+  el('game-readiness-status').textContent = `${row.label} · ${row.checks.filter(check => check.state === 'ready').length} of ${row.checks.length} checks ready`;
+  el('game-readiness-list').replaceChildren(...row.checks.map(check => {
+    const item = gameNode('li', '', 'game-readiness-row ' + check.state);
+    item.append(gameNode('span', '', 'status-dot'), gameNode('strong', check.label), gameNode('span', check.detail));
+    return item;
+  }));
+  el('game-readiness-warnings').replaceChildren(...row.warnings.map(text => gameNode('li', text)));
+  if (typeof renderPerformanceReadiness === 'function') renderPerformanceReadiness();
+  if (typeof renderWizardReadiness === 'function') renderWizardReadiness();
+  return result;
+}
+
+async function checkAllGamesReadiness() {
+  if (!gameDesk.items.length) { message('Add a game in Game Library first.'); return; }
+  el('games-readiness-summary').textContent = 'Checking every game in your library…';
+  const result = await api.gameReadiness(null);
+  for (const row of result.items) gameDesk.readinessByGame[row.id] = row;
+  saveReadinessCache();
+  renderGameList();
+  const counts = result.counts || {};
+  el('games-readiness-summary').textContent = `${result.items.length} game${result.items.length === 1 ? '' : 's'} checked · ${counts.ready || 0} ready · ${counts.attention || 0} need you · ${counts.unavailable || 0} unavailable. Readiness is saved on this PC.`;
+  if (typeof renderPerformanceReadiness === 'function') renderPerformanceReadiness();
+  if (typeof renderWizardReadiness === 'function') renderWizardReadiness();
 }
 
 async function addGame(steamId = '') {
@@ -264,7 +361,17 @@ el('games-nav').onclick = () => navigate('games');
 el('games-add').onclick = () => perform(() => addGame());
 el('games-steam').onclick = () => perform(findInstalledGames, 'Reading Steam, Epic and GOG installations…');
 el('games-steam-close').onclick = () => {el('steam-discovery').hidden = true;};
-el('game-search').oninput = el('game-favourites').onchange = () => {renderGameList(); refreshControls();};
+el('game-search').oninput = () => {renderGameList(); refreshControls();};
+for (const button of document.querySelectorAll('[data-game-filter]')) button.onclick = () => {
+  gameDesk.filter = button.dataset.gameFilter;
+  for (const other of document.querySelectorAll('[data-game-filter]')) {
+    other.classList.toggle('current', other === button);
+    other.setAttribute('aria-pressed', String(other === button));
+  }
+  renderGameList(); refreshControls();
+};
+el('game-sort').onchange = () => { gameDesk.sort = el('game-sort').value; renderGameList(); };
+el('games-check-all').onclick = () => perform(checkAllGamesReadiness, 'Checking every game…');
 el('game-edit-form').onsubmit = event => {event.preventDefault(); perform(async () => {
   await api.updateGame(gameDesk.selected, el('game-edit-name').value, el('game-notes').value, el('game-favourite').checked);
   await showGames(); message('Game notes saved in AppData.');
@@ -298,6 +405,7 @@ el('game-before').onchange = el('game-after').onchange = () => {el('game-compari
 el('game-compare').onclick = () => perform(compareGameTests);
 el('game-export').onclick = () => perform(async () => {const result = await api.exportGameComparison(gameDesk.selected, el('game-before').value, el('game-after').value); if (!result.cancelled) message('Game comparison exported.');});
 el('game-driver-read').onclick = () => perform(readGameDriver);
+el('game-readiness-check').onclick = () => perform(checkGameReadiness, 'Checking this game…');
 el('game-driver-preview').onclick = () => perform(() => reviewGameDriver());
 el('game-driver-undo').onclick = () => perform(() => reviewGameDriver(true));
 el('game-driver-panel').onclick = () => perform(() => api.openNvidia('panel'));
@@ -306,8 +414,36 @@ el('game-driver-apply').onclick = () => perform(async () => {
   if (!result.cancelled) {await readGameDriver(); message('Game driver settings saved. Restart the game and compare the same scene.');}
 });
 
-const gamesHome = gameNode('section', '', 'panel home-games');
-gamesHome.append(gameNode('span', 'WINDOWS GAMES', 'eyebrow'), gameNode('h2', 'Your games, one performance desk.'),
-  gameNode('p', 'A library for Windows games, repeatable performance tests and supported NVIDIA application profiles.'));
-const gamesHomeButton = gameNode('button', 'Open Game Library →', 'button primary'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
-gamesHome.append(gamesHomeButton); el('home').querySelector('.home-hero').after(gamesHome);
+const gamesHome = gameNode('section', '', 'home-start');
+gamesHome.setAttribute('aria-labelledby', 'home-start-title');
+const gamesHomeHead = gameNode('div', '', 'home-start-head');
+const gamesHomeCopy = gameNode('div', '');
+gamesHomeCopy.append(gameNode('span', 'START WITH ONE OF THESE', 'eyebrow'), gameNode('h2', 'Your games', ''));
+gamesHomeCopy.querySelector('h2').id = 'home-start-title';
+const gamesHomeButton = gameNode('button', 'Open Game Library →', 'text-button'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
+gamesHomeHead.append(gamesHomeCopy, gamesHomeButton);
+const homeGameCards = gameNode('div', '', 'home-game-cards'); homeGameCards.id = 'home-game-cards';
+gamesHome.append(gamesHomeHead, homeGameCards);
+el('home').querySelector('.home-hero').after(gamesHome);
+
+function renderHomeGames() {
+  const cards = el('home-game-cards');
+  if (!cards) return;
+  const rows = gameDesk.items.slice(0, 4);
+  cards.replaceChildren(...rows.map(row => {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'home-game-card'; card.dataset.gameId = row.id;
+    const cover = gameCover(row);
+    const art = document.createElement('span'); art.className = 'home-game-cover';
+    if (cover) art.style.backgroundImage = `url('${cover}')`;
+    else art.style.background = 'linear-gradient(135deg, var(--panel-2), var(--input))';
+    const readiness = gameReadinessState(row);
+    const status = gameNode('span', readiness.label, 'home-game-status');
+    const name = gameNode('strong', row.name, '');
+    const cta = gameNode('span', 'Set it up →', 'home-game-cta');
+    card.append(art, status, name, cta);
+    card.onclick = () => { if (gameSampleHeld()) return; gameDesk.selected = row.id; navigate('games'); };
+    return card;
+  }));
+  if (!rows.length) cards.append(gameNode('p', 'Add a game in Game Library to see it here.', 'empty'));
+}
+renderHomeGames();

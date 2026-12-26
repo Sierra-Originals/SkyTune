@@ -13,8 +13,8 @@ def main():
     args = parser.parse_args()
     required = ("SkyTune.exe", "SkyTuneUninstall.exe", "resources/app/package.json", "resources/app/runway.png",
                 "resources/trimline/Trimline.exe",
-                "resources/presentmon/PresentMon.exe", "resources/presentmon/LICENSE.txt",
-                "resources/presentmon/SkyTuneCapture.exe")
+                "resources/capture/SkyTunePresentMon.exe", "resources/capture/SkyTuneHook.dll",
+                "resources/capture/SkyTuneCapture.exe")
     for name in required:
         if not (args.app / name).is_file():
             raise SystemExit(f"The Forge package is missing {name}.")

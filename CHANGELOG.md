@@ -1,5 +1,57 @@
 # Changelog — SkyTune
 
+## v4.0.0 — 2026-12-26
+
+SkyTune v4 is the performance desk release: one place to find a game, measure it, change one thing, compare the result and keep a way back.
+
+- **Performance Dashboard** — a new Performance page in the rail shows the selected game's latest saved test, presented FPS, 1% low, 99th percentile, the recorded frame-interval graph, recent tests with deltas, readiness and a bottleneck summary. Record baseline, Record after and Compare latest tests jump straight into the game's Tests & bottleneck pane.
+- **Guided Tuning Wizard** — a new step-by-step page follows the selected game's measure → change → compare loop using Trimline Engine's workflow stages, shows the next useful action, lists saved evidence, checks readiness and can save the result as a game tuning profile with in-game settings.
+- **Readiness 2.0** — Check all games checks the whole library in one action, readiness is cached per game in local storage so status survives a restart, and game cards show a clear Ready / Needs you / Unavailable status.
+- **Game Library 2.0** — filter pills for All, Ready, Needs you and Favourites, sorting by library order, name or readiness, store and graphics-API badges, and a readiness status line on every game card.
+- **Profile sharing** — copy a compact `SKYTUNE1:` share code for a saved game tuning profile and import a friend's code from the Game Tuning Profiles page. No account or server is required.
+- **What's new and updates** — a What's new in SkyTune v4 dialog opens after the update, Settings has a Check for updates on launch toggle, and the app checks for a newer release on launch when enabled.
+- **Trailer and polish** — the 45-second SkyTune v4 brand trailer plays inside SkyTune from Home and Settings, with the "Epic Trailer" by Rafael Krux (CC BY 4.0) credit. Settings adds Compact mode and a custom accent colour.
+- **Home layout fix** — the home hero now stretches its content correctly and wraps its action buttons instead of clipping the copy.
+- SkyTune, SkyTune Setup, SkyTune Capture and SkyTune Uninstall now report version 4.0.0.
+
+## v3.6.0 — 2026-12-24
+
+- Fixed the desktop renderer crash caused by stale references to the old home-page workflow buttons. The crash stopped the rest of the interface from initialising, which left the app unresponsive and Trimline Engine showing as disconnected.
+- Wired the Home measure-change-compare cards to the selected game's Tests and Driver settings panes, and replaced the last leftover "Intel PresentMon" badge with SkyTune Capture.
+- Fixed the Game Tuning Profiles and Creator Setups sidebar buttons, which had no click handlers.
+- Fixed Game Tuning Profiles preset review in Trimline Engine: the game driver session factory now accepts both call styles, and presets skip driver settings that are unavailable in the installed driver instead of failing the whole review.
+- Made settings backup names unique when two backups are created in the same Windows clock tick, preventing a quick Undo from overwriting the backup it needs.
+- Improved the Christmas look: a glowing garland and fairy lights, a fuller layered snowfall with sparkles, a gold and red festive palette, a Santa hat angled over the SkyTune logo, a sidebar greeting with a CSS Christmas tree, a "Merry Christmas from Sierra Originals" ribbon on the home hero, a snow drift and frost vignette, shimmering lights, candy-stripe scrollbars, and an Auto (December) option alongside On and Off.
+- Added an in-game SkyTune Capture menu. Press Insert or Ctrl+Shift+O during a recording session to show or hide a topmost overlay with the warm-up countdown, recording progress, live FPS, and Start now, Cancel and Hide controls. In December the menu uses the Christmas theme with an angled Santa hat, tree, snow and festive buttons. The controller now waits for the hook's completion signal, and cancelling from the menu returns the app to idle.
+- SkyTune Capture 1.1.1: rebuilt hook with the Christmas in-game menu and Ctrl+Shift+O shortcut; the app and permission helper verify the new SHA-256 hashes.
+- SkyTune Setup now removes older `.previous-*` backup folders after a successful install (keeping the newest), and SkyTune Uninstall removes them too.
+- SkyTune Setup detects a running SkyTune and offers to close it before installing, checks for at least 700 MB free on the target drive, writes `%LOCALAPPDATA%\SkyTune\setup.log`, and shows Repair wording when the same version is already installed.
+- SkyTune Setup, SkyTune Capture and SkyTune Uninstall now carry the SkyTune icon and 3.6.0 Windows version information.
+- Fixed the missing window icon warning in the packaged app.
+
+## v3.5.1 — 2026-12-24
+
+- Replaced the bundled Intel PresentMon recorder with SkyTune Capture, SkyTune's own in-game frame-time recorder. A small hook DLL measures the game's own Present calls on DirectX 9, 11 and 12 swap chains without administrator rights or game-file changes; the controller and hook are SHA-256 verified before every recording.
+- SkyTune Capture writes a PresentMon-compatible CSV with CPU busy, CPU wait and present intervals. Bottleneck Finder adds a CPU-only analysis mode for these captures and keeps GPU-aware analysis for older PresentMon recordings.
+- Added silent install support (`/S`, `/D=path`, `/R`) to SkyTune Setup and wired the in-app updater to launch it directly.
+- Made local JSON writes retry briefly on Windows sharing violations.
+- Updated the edition window title checks for 3.5.1.
+
+## Unreleased
+
+- SkyTune 3.5.0: the ST tile mark, two-tone wordmark, keyboard shortcuts panel, per-game workflow card, Christmas look and in-app updates (install, progress, restart).
+
+- Redrew the SkyTune logo after OptiShade's 'OS' mark: an 'ST' monogram of two wide, slightly slanted octagonal letters filling a dark rounded tile, in SkyTune's own palette — an ice-to-teal gradient with a soft teal glow on a deep navy tile. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
+- Swapped the window and taskbar icon, the setup wizard's icon and the updater dialog over to the new S/T mark; the updater now opens a dialog that shows the mark, the wordmark and the three install steps.
+- Added a two-tone wordmark lockup: the S/T mark beside "Sky" in ice white and "Tune" in teal, in the sidebar, the welcome guide and the product tour.
+- Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.
+- The Home measure-change-compare card now follows the selected game's own loop and shows its next step instead of fixed copy.
+- Added a Christmas look for December: snowfall, a garland in the sidebar and a festive accent, with on/off buttons in Settings. It only changes the interface.
+- Updates can now be installed from inside SkyTune: check for updates, download the published SkyTuneSetup.exe from GitHub, then let it install into the same folder and reopen the app. One download from GitHub or Flightsim.to is enough from now on. Copies that were not installed by SkyTune Setup, or installs with a mismatched version, are still sent to the release page instead of being overwritten.
+
+- Added a per-game readiness check on the Overview tab: it reads the game folder, saved tests and library state and says whether the game is ready to test, needs attention or is unavailable, with the detail behind each check. It never installs, launches or changes anything.
+- Added `game_readiness` to Trimline Engine and the desktop `gameReadiness` command, with tests for missing executables, saved baselines and graphics-API hints read from the game folder.
+
 ## v3.4.0 — 2026-12-15
 
 - Added a five-step app tour with automatic first-run presentation, skip, keyboard focus and replay from Settings. Completion stays in AppData without changing tuning preferences.

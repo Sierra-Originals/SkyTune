@@ -15,7 +15,7 @@ func appPackage(t *testing.T, version string, extra ...string) []byte {
 	t.Helper()
 	var content bytes.Buffer
 	archive := zip.NewWriter(&content)
-	files := []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/presentmon/PresentMon.exe", "resources/presentmon/LICENSE.txt", "resources/presentmon/SkyTuneCapture.exe"}
+	files := []string{"SkyTune.exe", installstate.Uninstaller, "resources/app/package.json", "resources/trimline/Trimline.exe", "resources/capture/SkyTunePresentMon.exe", "resources/capture/SkyTuneHook.dll", "resources/capture/SkyTuneCapture.exe"}
 	for _, name := range append(files, extra...) {
 		entry, err := archive.Create(name)
 		if err != nil {
@@ -29,6 +29,17 @@ func appPackage(t *testing.T, version string, extra ...string) []byte {
 		t.Fatal(err)
 	}
 	return content.Bytes()
+}
+
+func TestSetupArgumentsParseSilentFlags(t *testing.T) {
+	silent, location, relaunch := setupArguments([]string{"/S", `/D=C:\Games\SkyTune`, "/R"}, "fallback")
+	if !silent || location != `C:\Games\SkyTune` || !relaunch {
+		t.Fatalf("unexpected arguments: %v %q %v", silent, location, relaunch)
+	}
+	silent, location, relaunch = setupArguments(nil, "fallback")
+	if silent || location != "fallback" || relaunch {
+		t.Fatalf("unexpected defaults: %v %q %v", silent, location, relaunch)
+	}
 }
 
 func TestInstallAndUpgradeKeepPreviousApp(t *testing.T) {
@@ -49,6 +60,35 @@ func TestInstallAndUpgradeKeepPreviousApp(t *testing.T) {
 		if err != nil || string(actual) != expected {
 			t.Fatalf("file %s contains %q, error %v", filename, actual, err)
 		}
+	}
+}
+
+func TestUpgradePrunesOlderBackups(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "SkyTune")
+	if _, err := install(appPackage(t, "original"), target, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	first, err := install(appPackage(t, "updated"), target, nil, nil)
+	if err != nil || first.previous == "" {
+		t.Fatalf("first upgrade %+v, error %v", first, err)
+	}
+	unrelated := filepath.Join(root, "SkyTune.previous-not-ours")
+	if err := os.Mkdir(unrelated, 0755); err != nil {
+		t.Fatal(err)
+	}
+	second, err := install(appPackage(t, "latest"), target, nil, nil)
+	if err != nil || second.previous == "" {
+		t.Fatalf("second upgrade %+v, error %v", second, err)
+	}
+	if _, err := os.Stat(first.previous); !os.IsNotExist(err) {
+		t.Fatalf("older backup was not removed: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(second.previous, "SkyTune.exe")); err != nil || string(data) != "updated" {
+		t.Fatalf("newest backup %q, error %v", data, err)
+	}
+	if _, err := os.Stat(unrelated); err != nil {
+		t.Fatalf("unrelated folder was removed: %v", err)
 	}
 }
 
