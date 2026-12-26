@@ -89,6 +89,7 @@ SkyTune v4 is the "flight sim performance desk" release: one place to find a gam
     - Embed the SkyTune trailer in the welcome guide and the About panel.
     - Update the product tour with the v4 workflow and the in-game menu.
     - Add a "Watch the trailer" button on Home.
+    - The 45-second brand trailer is already rendered at `youtube-kit/video/skytune-trailer-brand.mp4` with "Epic Trailer" by Rafael Krux (CC BY 4.0).
     - Implementation: local MP4 in `source/desktop/media/` and a dialog player; no external network required.
 
 ## Release milestones
