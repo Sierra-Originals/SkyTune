@@ -1361,6 +1361,36 @@ summary { cursor: pointer; }
   --gradient: linear-gradient(135deg, #38bdf8, #818cf8);
   --glass-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
+:root[data-theme="sierra"] {
+  --bg: #06121f;
+  --bg-deep: #06121f;
+  --sidebar: #081827;
+  --panel: #0e2236;
+  --panel-solid: #0e2236;
+  --panel-2: #12304a;
+  --input: #071827;
+  --line: #1e3a52;
+  --line-strong: #7de3cc;
+  --text: #eaf6ff;
+  --muted: #9fc2dc;
+  --action: #7de3cc;
+  --action-ink: #042420;
+  --accent: #7de3cc;
+  --accent-bright: #9cf5e0;
+  --accent-ink: #042420;
+  --amber: #fac580;
+  --danger: #fb7185;
+  --rail: #050f1a;
+  --topbar: rgba(6, 18, 31, 0.84);
+  --button-bg: rgba(18, 48, 74, 0.9);
+  --button-border: rgba(125, 227, 204, 0.28);
+  --button-hover: rgba(26, 64, 96, 0.95);
+  --accent-soft: rgba(125, 227, 204, 0.14);
+  --accent-border: rgba(125, 227, 204, 0.4);
+  --glow: rgba(125, 227, 204, 0.35);
+  --gradient: linear-gradient(135deg, #7de3cc, #38bdf8);
+  --glass-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
 
 /* Seasonal skin: December snowfall, a garland and fairy lights, and a festive accent.
    It only recolours the interface and never touches game or simulator files. */
@@ -1851,6 +1881,7 @@ body { grid-template-columns: 76px 300px minmax(0, 1fr); }
 .swatch-pearl::before { background: rgba(0,0,0,.08); }
 .swatch-pearl::after { background: rgba(0,0,0,.16); box-shadow: 0 12px 0 rgba(0,0,0,.08); }
 .swatch-airborne { background: linear-gradient(135deg, #0e2236, #06121f); --swatch-accent: #38bdf8; }
+.swatch-sierra { background: linear-gradient(135deg, #0e2236, #06121f); --swatch-accent: #7de3cc; }
 .appearance-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--input); }
 .toggle-row span { display: grid; gap: 2px; }

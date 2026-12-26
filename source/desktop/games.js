@@ -1,6 +1,6 @@
 'use strict';
 
-const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null};
+const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null, readinessByGame: {}};
 const gameNode = (tag, text, className = '') => {
   const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
 };
@@ -10,6 +10,14 @@ function gameCover(row) {
   const name = (row?.name || '').toLocaleLowerCase();
   if (name.includes('flight simulator')) return 'covers/msfs2024.jpg';
   return '';
+}
+function gameReadinessState(row) {
+  const readiness = gameDesk.readinessByGame?.[row.id];
+  if (readiness) {
+    const attention = readiness.checks.filter(check => check.state !== 'ready').length;
+    return { attention, label: attention ? `${attention} need${attention === 1 ? 's' : ''} you` : 'Ready to test' };
+  }
+  return { attention: row.available ? 0 : 1, label: row.available ? 'Ready to test' : 'Needs attention' };
 }
 
 function refreshGameControls() {
@@ -61,7 +69,8 @@ function renderGameList() {
       button.append(gameNode('span', row.favourite ? '★' : row.name.slice(0, 1).toUpperCase(), 'game-monogram'));
     }
     button.append(gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
-    const dot = gameNode('span', '', 'game-status-dot' + (row.available ? '' : ' attention')); dot.setAttribute('aria-hidden', 'true'); button.append(dot);
+    const readiness = gameReadinessState(row);
+    const dot = gameNode('span', '', 'game-status-dot' + (readiness.attention ? ' attention' : '')); dot.setAttribute('aria-hidden', 'true'); button.append(dot);
     button.onclick = () => perform(async () => {
       if (gameSampleHeld()) return;
       gameDesk.selected = row.id; resetGameDriver(); renderGameList(); await renderGameDetail(true);
@@ -100,6 +109,8 @@ async function checkGameReadiness() {
   el('game-readiness-status').textContent = 'Checking this game…';
   const result = await api.gameReadiness(game.id);
   const row = result.items[0];
+  gameDesk.readinessByGame[game.id] = row;
+  renderGameList();
   el('game-readiness-status').textContent = `${row.label} · ${row.checks.filter(check => check.state === 'ready').length} of ${row.checks.length} checks ready`;
   el('game-readiness-list').replaceChildren(...row.checks.map(check => {
     const item = gameNode('li', '', 'game-readiness-row ' + check.state);
@@ -364,7 +375,8 @@ function renderHomeGames() {
     const art = document.createElement('span'); art.className = 'home-game-cover';
     if (cover) art.style.backgroundImage = `url('${cover}')`;
     else art.style.background = 'linear-gradient(135deg, var(--panel-2), var(--input))';
-    const status = gameNode('span', row.available ? 'Ready to test' : 'Needs attention', 'home-game-status');
+    const readiness = gameReadinessState(row);
+    const status = gameNode('span', readiness.label, 'home-game-status');
     const name = gameNode('strong', row.name, '');
     const cta = gameNode('span', 'Set it up →', 'home-game-cta');
     card.append(art, status, name, cta);

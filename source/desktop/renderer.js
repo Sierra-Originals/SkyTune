@@ -1191,11 +1191,11 @@ function toast(title, detail = '') {
 }
 
 function themeChoice() {
-  try { const stored = localStorage.getItem('skytune-theme'); if (['graphite', 'plum', 'pearl', 'airborne'].includes(stored)) return stored; } catch { /* keep default */ }
+  try { const stored = localStorage.getItem('skytune-theme'); if (['graphite', 'plum', 'pearl', 'airborne', 'sierra'].includes(stored)) return stored; } catch { /* keep default */ }
   return 'plum';
 }
 function applyTheme(theme, announce = false) {
-  const next = ['graphite', 'plum', 'pearl', 'airborne'].includes(theme) ? theme : 'plum';
+  const next = ['graphite', 'plum', 'pearl', 'airborne', 'sierra'].includes(theme) ? theme : 'plum';
   state.theme = next;
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('skytune-theme', next); } catch { /* keep default */ }
@@ -1203,7 +1203,7 @@ function applyTheme(theme, announce = false) {
     button.setAttribute('aria-pressed', String(button.dataset.themeChoice === next));
   }
   if (announce) {
-    const names = { graphite: 'Graphite', plum: 'Plum', pearl: 'Pearl', airborne: 'AirborneGeek' };
+    const names = { graphite: 'Graphite', plum: 'Plum', pearl: 'Pearl', airborne: 'AirborneGeek', sierra: 'Sierra' };
     toast('Theme changed', `You're now using ${names[next]}.`);
   }
 }
