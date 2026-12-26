@@ -80,6 +80,19 @@ function gpRenderSaved() {
     review.dataset.task = '';
     review.disabled = !gameProfileDesk.selected;
     review.onclick = () => gpReview({profileId: profile.id});
+    const share = gpNode('button', 'Copy share code', 'text-button');
+    share.dataset.task = '';
+    share.onclick = () => perform(async () => {
+      const code = gpShareCode(profile);
+      try {
+        await navigator.clipboard.writeText(code);
+        el('gp-share-status').textContent = `Share code for “${profile.name}” copied to the clipboard.`;
+        message('Share code copied. Paste it to a friend.');
+      } catch {
+        el('gp-share-code').value = code;
+        el('gp-share-status').textContent = `Share code for “${profile.name}” is in the box above. Copy it from there.`;
+      }
+    });
     const remove = gpNode('button', 'Delete', 'text-button');
     remove.dataset.task = '';
     remove.onclick = () => perform(async () => {
@@ -87,7 +100,7 @@ function gpRenderSaved() {
       await gpLoad();
       message('Game profile deleted.');
     });
-    actions.append(review, remove);
+    actions.append(review, share, remove);
     row.append(text, actions);
     return row;
   }));
@@ -152,6 +165,31 @@ el('gp-apply').onclick = () => perform(async () => {
   el('gp-review').hidden = true;
   message(`${result.changed} driver setting${result.changed === 1 ? '' : 's'} saved for this game.`);
 }, 'Saving driver settings…');
+
+function gpShareCode(profile) {
+  const payload = { v: 1, name: profile.name, game: profile.game, note: profile.note || '', driver: profile.driver || {}, ingame: profile.ingame || {} };
+  return 'SKYTUNE1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+function gpDecodeShareCode(raw) {
+  const code = raw.startsWith('SKYTUNE1:') ? raw.slice(9) : raw;
+  return JSON.parse(decodeURIComponent(escape(atob(code))));
+}
+el('gp-import-code').onclick = () => perform(async () => {
+  const raw = el('gp-share-code').value.trim();
+  if (!raw) throw new Error('Paste a SkyTune share code first.');
+  let data;
+  try { data = gpDecodeShareCode(raw); } catch { throw new Error('That share code is not valid. Copy the whole code and try again.'); }
+  if (!data || data.v !== 1 || !data.name || !data.game) throw new Error('That share code is missing a profile name or game.');
+  const saved = await api.saveGameProfile({
+    name: String(data.name).slice(0, 80), game: String(data.game).slice(0, 80), note: String(data.note || '').slice(0, 400),
+    driver: data.driver && typeof data.driver === 'object' ? data.driver : {},
+    ingame: data.ingame && typeof data.ingame === 'object' ? data.ingame : {},
+  });
+  el('gp-share-code').value = '';
+  el('gp-share-status').textContent = `Imported “${saved.name}” from a share code.`;
+  await gpLoad();
+  message(`Imported “${saved.name}” from a share code.`);
+}, 'Importing the shared profile…');
 
 function gpShow() {
   return gpLoad();

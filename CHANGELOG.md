@@ -1,5 +1,19 @@
 # Changelog — SkyTune
 
+## v4.0.0 — 2026-12-26
+
+SkyTune v4 is the performance desk release: one place to find a game, measure it, change one thing, compare the result and keep a way back.
+
+- **Performance Dashboard** — a new Performance page in the rail shows the selected game's latest saved test, presented FPS, 1% low, 99th percentile, the recorded frame-interval graph, recent tests with deltas, readiness and a bottleneck summary. Record baseline, Record after and Compare latest tests jump straight into the game's Tests & bottleneck pane.
+- **Guided Tuning Wizard** — a new step-by-step page follows the selected game's measure → change → compare loop using Trimline Engine's workflow stages, shows the next useful action, lists saved evidence, checks readiness and can save the result as a game tuning profile with in-game settings.
+- **Readiness 2.0** — Check all games checks the whole library in one action, readiness is cached per game in local storage so status survives a restart, and game cards show a clear Ready / Needs you / Unavailable status.
+- **Game Library 2.0** — filter pills for All, Ready, Needs you and Favourites, sorting by library order, name or readiness, store and graphics-API badges, and a readiness status line on every game card.
+- **Profile sharing** — copy a compact `SKYTUNE1:` share code for a saved game tuning profile and import a friend's code from the Game Tuning Profiles page. No account or server is required.
+- **What's new and updates** — a What's new in SkyTune v4 dialog opens after the update, Settings has a Check for updates on launch toggle, and the app checks for a newer release on launch when enabled.
+- **Trailer and polish** — the 45-second SkyTune v4 brand trailer plays inside SkyTune from Home and Settings, with the "Epic Trailer" by Rafael Krux (CC BY 4.0) credit. Settings adds Compact mode and a custom accent colour.
+- **Home layout fix** — the home hero now stretches its content correctly and wraps its action buttons instead of clipping the copy.
+- SkyTune, SkyTune Setup, SkyTune Capture and SkyTune Uninstall now report version 4.0.0.
+
 ## v3.6.0 — 2026-12-24
 
 - Fixed the desktop renderer crash caused by stale references to the old home-page workflow buttons. The crash stopped the rest of the interface from initialising, which left the app unresponsive and Trimline Engine showing as disconnected.

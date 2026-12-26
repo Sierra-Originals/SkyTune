@@ -23,7 +23,7 @@ type installResult struct {
 	shortcut   string
 }
 
-var release = installstate.Manifest{App: "SkyTune", Version: "3.6.0", Terms: "2.0"}
+var release = installstate.Manifest{App: "SkyTune", Version: "4.0.0", Terms: "2.0"}
 
 func installTarget(raw string) (string, error) {
 	if !filepath.IsAbs(raw) {

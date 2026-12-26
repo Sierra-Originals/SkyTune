@@ -2,13 +2,17 @@
 
 A Windows game library, measured performance tests and NVIDIA game-profile controls, with dedicated graphics and maintenance tools for Microsoft Flight Simulator 2020/2024. Created by **Sierra Originals**, powered by **Trimline Engine**.
 
-[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sammy-avgeek.my.canva.site/skytune) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/channel/UChwInfAzg8ZircKuO2a22nA)
+[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sammy-avgeek.my.canva.site/skytune) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/@Sierra-Originals)
 
 ## Install or update
 
 Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) and run it directly. If downloading the Windows ZIP from Flightsim.to, extract it first and run **SkyTuneSetup.exe**. Review the terms, choose shortcuts and install. To upgrade, choose your existing SkyTune installation folder. Setup includes the Electron app, Python Trimline backend and SkyTune Capture recorder. No renderer download is required. The Windows installer is unsigned.
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
+
+## v4.0.0
+
+SkyTune v4 adds a **Performance Dashboard**, a **Guided Tuning Wizard**, **Readiness 2.0** with Check all games and saved readiness, **Game Library 2.0** filters, sorting and badges, **profile share codes**, a **What's new** dialog, compact mode, a custom accent colour and the SkyTune v4 brand trailer inside the app. See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
 ## v3.4.0
 

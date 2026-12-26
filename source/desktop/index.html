@@ -10,6 +10,7 @@
   <script src="games.js" defer></script>
   <script src="experience.js" defer></script>
   <script src="gameprofiles.js" defer></script>
+  <script src="v4.js" defer></script>
 </head>
 <body>
   <a class="skip-navigation" href="#main-content">Skip navigation</a>
@@ -18,6 +19,7 @@
     <nav class="rail-nav" aria-label="Sections">
       <button class="rail-btn current" type="button" data-group="home" data-tip="Home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
       <button class="rail-btn" type="button" data-group="games" data-tip="Games" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 12h4"/><path d="M9 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg></button>
+      <button class="rail-btn" type="button" data-group="performance" data-tip="Performance" aria-label="Performance" title="Performance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg></button>
       <button class="rail-btn" type="button" data-group="tuning" data-tip="Tuning" aria-label="Tuning" title="Tuning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/><path d="M4 12h6"/><path d="M14 12h6"/><circle cx="12" cy="12" r="2"/></svg></button>
       <button class="rail-btn" type="button" data-group="flight" data-tip="Flight" aria-label="Flight" title="Flight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></button>
       <button class="rail-btn" type="button" data-group="tools" data-tip="Tools" aria-label="Tools" title="Tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg></button>
@@ -25,7 +27,7 @@
     </nav>
     <div class="rail-foot">
       <button class="rail-help" id="rail-help" type="button" data-tip="Help" aria-label="Help" title="Help">?</button>
-      <span id="rail-version">v3.6.0</span>
+      <span id="rail-version">v4.0.0</span>
     </div>
   </aside>
   <aside class="sidebar" aria-label="Section navigation">
@@ -41,6 +43,8 @@
     <nav id="side-nav" aria-label="Main navigation">
       <p class="nav-group" data-group="games" aria-hidden="true">Your games</p>
       <button class="nav current" id="games-nav" data-group="games" aria-current="page"><span aria-hidden="true">▱</span> Game Library</button>
+      <button class="nav" id="performance-nav" data-group="performance"><span aria-hidden="true">◔</span> Performance</button>
+      <button class="nav" id="wizard-nav" data-group="tuning"><span aria-hidden="true">✦</span> Guided Tuning Wizard</button>
       <button class="nav" id="gameprofiles-nav" data-group="tuning"><span aria-hidden="true">◈</span> Game Tuning Profiles</button>
       <p class="nav-group" data-group="flight" aria-hidden="true">MSFS tools</p>
       <button class="nav" id="home-nav" data-group="home"><span aria-hidden="true">⌂</span> MSFS Overview</button>
@@ -63,7 +67,7 @@
       <button class="nav" id="advanced-nav" data-group="tuning"><span aria-hidden="true">⚙</span> Advanced Tuning</button>
     </nav>
     <div id="side-games" hidden>
-      <section class="panel game-shelf" aria-labelledby="game-shelf-title"><div class="panel-heading"><h2 id="game-shelf-title">Your library</h2><span id="games-count" class="flight-note"></span></div><label for="game-search" class="sr-only">Search games</label><input id="game-search" type="search" maxlength="80" placeholder="Find a game…"><label class="game-favourite-filter"><input id="game-favourites" type="checkbox"> Favourites only</label><div id="game-list" class="game-list"></div></section>
+      <section class="panel game-shelf" aria-labelledby="game-shelf-title"><div class="panel-heading"><h2 id="game-shelf-title">Your library</h2><span id="games-count" class="flight-note"></span></div><label for="game-search" class="sr-only">Search games</label><input id="game-search" type="search" maxlength="80" placeholder="Find a game…"><div class="game-filter-pills" role="group" aria-label="Filter games"><button type="button" class="pill-btn current" data-game-filter="all" aria-pressed="true">All</button><button type="button" class="pill-btn" data-game-filter="ready" aria-pressed="false">Ready</button><button type="button" class="pill-btn" data-game-filter="attention" aria-pressed="false">Needs you</button><button type="button" class="pill-btn" data-game-filter="favourites" aria-pressed="false">Favourites</button></div><label class="game-sort-label">Sort<select id="game-sort"><option value="library">Library order</option><option value="name">Name</option><option value="readiness">Readiness</option></select></label><div id="game-list" class="game-list"></div></section>
     </div>
     <div class="side-tip" id="side-tip"><strong>Quick tip</strong><p>Press <kbd>Ctrl</kbd> <kbd>K</kbd> to search any page or action.</p></div>
     <div class="engine"><span class="engine-dot" id="engine-dot"></span><div><strong>Trimline Engine</strong><small id="engine-state">Connecting…</small></div></div>
@@ -95,7 +99,7 @@
                 <div class="hero-top"><span class="eyebrow">SKYTUNE / FLIGHT DESK</span><span class="pill">Ready to tune</span></div>
                 <h1 id="home-title">A better flight starts here.</h1>
                 <p id="home-summary">Choose your simulator to see what’s ready and what needs a look.</p>
-                <div class="button-row"><button id="home-tune" class="button primary" data-task>Review graphics settings <span aria-hidden="true">↗</span></button><button id="home-advisor" class="button" data-task>Solve a performance issue</button></div>
+                <div class="button-row"><button id="home-tune" class="button primary" data-task>Review graphics settings <span aria-hidden="true">↗</span></button><button id="home-advisor" class="button" data-task>Solve a performance issue</button><button id="home-trailer" class="button" data-task>Watch the trailer</button></div>
               </div>
               <div class="home-session"><div><span class="eyebrow">SELECTED SIMULATOR</span><strong id="home-sim-name">Choose a simulator</strong><p id="home-session-note">Your settings, profiles and tests in one place.</p></div><button id="home-library" class="text-button" data-task>Manage simulators →</button></div>
             </div>
@@ -139,7 +143,8 @@
         </div>
       </section>
       <section id="games" aria-labelledby="games-title">
-        <div class="intro runway game-intro"><div><span class="eyebrow">SKYTUNE / YOUR GAMES</span><h1 id="games-title">Make every change count.</h1><p>Add a game, measure a baseline and see what your next change actually does.</p></div><div class="button-row"><button id="games-steam" class="button" data-task>Find installed games</button><button id="games-add" class="button primary" data-task>+ Add a game</button></div></div>
+        <div class="intro runway game-intro"><div><span class="eyebrow">SKYTUNE / YOUR GAMES</span><h1 id="games-title">Make every change count.</h1><p>Add a game, measure a baseline and see what your next change actually does.</p></div><div class="button-row"><button id="games-check-all" class="button" data-task>Check all games</button><button id="games-steam" class="button" data-task>Find installed games</button><button id="games-add" class="button primary" data-task>+ Add a game</button></div></div>
+        <p id="games-readiness-summary" class="flight-note" role="status"></p>
         <div class="game-scope-note"><strong>All your Windows games, one library.</strong><p>Choose the actual gameplay .exe. Recording uses SkyTune Capture, a small in-game hook that measures frame timing without changing game files or needing administrator rights. Some anti-cheat-protected games may block it; use it with single-player and offline games. NVIDIA settings depend on its driver profile. MSFS graphics editing and cleanup stay in MSFS tools.</p></div>
         <section id="steam-discovery" class="panel review" hidden><div class="panel-heading"><div><h2>Installed games · Steam, Epic &amp; GOG</h2><p>Scan reads launcher metadata. Choose the actual gameplay executable for each title; launch commands and installers are never selected automatically.</p></div><button id="games-steam-close" class="text-button" data-task>Close</button></div><div id="steam-results" class="game-steam-list"></div></section>
         <div class="game-workspace">
@@ -175,6 +180,62 @@
             <section class="panel review"><div class="panel-heading"><div><h2>NVIDIA game profile</h2><p>Read supported driver controls for this game. Close it before saving.</p></div><button id="game-driver-read" class="button" data-task>Read driver profile</button></div><p id="game-driver-status" class="flight-note">Read the profile to see which settings your driver supports.</p><div id="game-driver-controls" class="display-controls"></div><div class="button-row game-actions"><button id="game-driver-preview" class="button" data-task>Preview changes</button><button id="game-driver-undo" class="text-button" data-task>Review previous settings</button><button id="game-driver-panel" class="text-button" data-task>Open NVIDIA Control Panel ↗</button></div><div id="game-driver-review" class="game-driver-review" hidden><h3>Review driver changes</h3><p id="game-driver-scope"></p><div id="game-driver-changes"></div><button id="game-driver-apply" class="button primary" data-task>Save driver changes</button></div></section>
           </div>
         </div>
+      </section>
+      <section id="performance" aria-labelledby="performance-title" hidden>
+        <div class="intro runway">
+          <span class="eyebrow">SKYTUNE v4 / PERFORMANCE</span>
+          <h1 id="performance-title">Your performance dashboard.</h1>
+          <p>See the latest saved test, frame pacing, readiness and the next useful change for the selected game.</p>
+          <div class="button-row"><button id="performance-open-games" class="button" data-task>Open Game Library</button><button id="performance-wizard" class="button primary" data-task>Open Guided Wizard →</button></div>
+        </div>
+        <div class="perf-grid">
+          <section class="panel perf-hero" aria-labelledby="perf-game-title">
+            <div class="panel-heading"><div><span class="eyebrow">SELECTED GAME</span><h2 id="perf-game-title">Choose a game</h2><p id="perf-game-note">Add a game in Game Library to start measuring.</p></div><span id="perf-readiness-pill" class="readiness-pill" hidden></span></div>
+            <div id="perf-metrics" class="game-metrics perf-metrics"></div>
+            <div class="graph-wrap" hidden><canvas id="perf-graph" aria-label="Latest saved test frame intervals" role="img"></canvas></div>
+            <div class="button-row perf-actions"><button id="perf-record-baseline" class="button primary" data-task>Record baseline</button><button id="perf-record-after" class="button" data-task>Record after</button><button id="perf-compare" class="button" data-task>Compare latest tests</button></div>
+            <p id="perf-status" class="flight-note" role="status"></p>
+          </section>
+          <aside class="perf-side">
+            <section class="panel" aria-labelledby="perf-next-title"><span class="eyebrow">NEXT STEP</span><h2 id="perf-next-title">Measure, change, compare.</h2><p id="perf-next-copy" class="flight-note"></p><ol id="perf-steps" class="perf-steps"></ol><button id="perf-next-action" class="button primary" data-task>Open Guided Wizard →</button></section>
+            <section class="panel" aria-labelledby="perf-readiness-title"><div class="panel-heading"><div><span class="eyebrow">READINESS</span><h2 id="perf-readiness-title">Ready to test?</h2></div><button id="perf-check" class="button compact" data-task>Check this game</button></div><ul id="perf-readiness" class="game-readiness-list"></ul></section>
+          </aside>
+        </div>
+        <section class="panel review" aria-labelledby="perf-tests-title">
+          <div class="panel-heading"><div><h2 id="perf-tests-title">Recent tests</h2><p id="perf-tests-note">Saved recordings for this game, latest first.</p></div><button id="perf-refresh" class="button compact" data-task>Refresh</button></div>
+          <div id="perf-tests" class="perf-tests"></div>
+        </section>
+        <section class="panel review" id="perf-bottleneck-panel" aria-labelledby="perf-bottleneck-title" hidden>
+          <div class="panel-heading"><div><span class="eyebrow">LIKELY LIMIT</span><h2 id="perf-bottleneck-title">Bottleneck summary</h2><p id="perf-bottleneck-copy"></p></div><button id="perf-bottleneck-open" class="text-button" data-task>Open full analysis →</button></div>
+          <div id="perf-bottleneck-metrics" class="game-metrics"></div>
+          <ol id="perf-bottleneck-steps" class="perf-steps"></ol>
+        </section>
+      </section>
+      <section id="wizard" aria-labelledby="wizard-title" hidden>
+        <div class="intro runway">
+          <span class="eyebrow">SKYTUNE v4 / GUIDED WIZARD</span>
+          <h1 id="wizard-title">One change at a time.</h1>
+          <p>Choose a game, record a baseline, change one option, repeat the scene and compare the result.</p>
+          <div class="button-row"><button id="wizard-open-games" class="button" data-task>Open Game Library</button><button id="wizard-open-profiles" class="button" data-task>Game Tuning Profiles</button></div>
+        </div>
+        <section class="panel wizard-panel" aria-labelledby="wizard-game-title">
+          <div class="panel-heading"><div><span class="eyebrow">STEP 1</span><h2 id="wizard-game-title">Choose your game</h2><p>SkyTune follows the selected game's saved tests and readiness.</p></div><button id="wizard-refresh" class="button compact" data-task>Refresh</button></div>
+          <label for="wizard-game">Game<select id="wizard-game" data-task></select></label>
+          <p id="wizard-status" class="flight-note" role="status"></p>
+        </section>
+        <section class="panel wizard-panel" aria-labelledby="wizard-steps-title">
+          <div class="panel-heading"><div><span class="eyebrow">YOUR LOOP</span><h2 id="wizard-steps-title">Measure → change → compare</h2><p id="wizard-stage-note"></p></div><span id="wizard-stage-pill" class="readiness-pill"></span></div>
+          <ol id="wizard-steps" class="wizard-steps"></ol>
+          <div class="wizard-next"><span class="eyebrow">NEXT STEP</span><h3 id="wizard-next-title"></h3><p id="wizard-next-copy"></p><div class="button-row"><button id="wizard-primary" class="button primary" data-task>Record baseline</button><button id="wizard-secondary" class="button" data-task>Open game tests</button><button id="wizard-compare" class="button" data-task hidden>Compare tests</button></div></div>
+        </section>
+        <div class="wizard-grid">
+          <section class="panel" aria-labelledby="wizard-readiness-title"><div class="panel-heading"><div><span class="eyebrow">READINESS</span><h2 id="wizard-readiness-title">Is this game ready?</h2></div><span id="wizard-readiness-pill" class="readiness-pill" hidden></span><button id="wizard-check" class="button compact" data-task>Check this game</button></div><ul id="wizard-readiness" class="game-readiness-list"></ul></section>
+          <section class="panel" aria-labelledby="wizard-tests-title"><div class="panel-heading"><div><span class="eyebrow">SAVED TESTS</span><h2 id="wizard-tests-title">Your evidence</h2><p id="wizard-tests-note"></p></div></div><div id="wizard-tests" class="wizard-tests"></div><div class="wizard-profile-form"><label>Profile name<input id="wizard-profile-name" maxlength="80" placeholder="e.g. Apex · Guided tune"></label><label>Graphics preset<input id="wizard-profile-preset" maxlength="120" placeholder="Low / Medium / High / Ultra / Custom"></label><label>Extra settings<input id="wizard-profile-notes" maxlength="120" placeholder="Shadow quality, ray tracing, texture quality…"></label><button id="wizard-save-profile" class="button" data-task>Save as game tuning profile</button></div></section>
+        </div>
+        <section class="panel review" aria-labelledby="wizard-compare-title" hidden id="wizard-compare-panel">
+          <div class="panel-heading"><div><span class="eyebrow">COMPARE</span><h2 id="wizard-compare-title">Latest comparison</h2><p id="wizard-compare-note"></p></div></div>
+          <div id="wizard-comparison" class="game-comparison"></div>
+        </section>
       </section>
       <section id="tools" aria-labelledby="tools-title" hidden>
         <div class="intro runway"><span class="eyebrow">SETUP &amp; RECOVERY</span><h1 id="tools-title">Tools &amp; Help</h1><p>See what’s installed, finish optional setup and work through common problems.</p></div>
@@ -257,6 +318,8 @@
           <div class="panel-heading"><div><h2 id="gp-saved-title">Saved game profiles</h2><p>Review a saved profile against this game’s current driver settings.</p></div></div>
           <p id="gp-saved-empty" class="empty">Saved game profiles appear here. Build one above or use a preset.</p>
           <div id="gp-saved" class="profile-list"></div>
+          <div class="profile-share"><div><span class="eyebrow">SHARE A PROFILE</span><h3>Share code</h3><p class="flight-note">Copy a compact code for a saved profile, or paste a friend’s code to import it. No account or server is needed.</p></div><label for="gp-share-code">Import a share code<input id="gp-share-code" maxlength="4000" placeholder="Paste a SkyTune profile share code…"></label><button id="gp-import-code" class="button" data-task>Import profile</button></div>
+          <p id="gp-share-status" class="flight-note" role="status"></p>
         </section>
         <section class="panel review" id="gp-review" aria-labelledby="gp-review-title" hidden>
           <div class="panel-heading"><div><h2 id="gp-review-title">Review profile changes</h2><p id="gp-review-status" class="flight-note"></p></div></div>
@@ -498,17 +561,21 @@
           </div>
           <div class="appearance-options">
             <label class="toggle-row"><span><strong>Subtle motion</strong><small>Turn this off to stop animations.</small></span><input type="checkbox" id="subtle-motion" checked></label>
+            <label class="toggle-row"><span><strong>Compact mode</strong><small>Fit more on screen with tighter spacing.</small></span><input type="checkbox" id="compact-mode"></label>
+            <label class="toggle-row"><span><strong>Accent colour</strong><small>Use a custom accent across SkyTune.</small></span><input type="color" id="accent-color" value="#7de3cc"></label>
+            <button id="accent-reset" class="text-button" type="button" data-task>Reset accent</button>
           </div>
         </section>
         <section class="panel layout-panel" aria-labelledby="layout-title">
           <div class="panel-heading"><div><span class="eyebrow">LAYOUT</span><h2 id="layout-title">Layout</h2><p>How the launcher opens and lays out.</p></div></div>
-          <label class="toggle-row"><span><strong>Start on</strong><small>The page you see when SkyTune opens.</small></span><select id="start-page"><option value="home">Home</option><option value="games">Games</option><option value="flights">Flight Tests</option><option value="settings">Settings</option></select></label>
+          <label class="toggle-row"><span><strong>Start on</strong><small>The page you see when SkyTune opens.</small></span><select id="start-page"><option value="home">Home</option><option value="performance">Performance</option><option value="games">Games</option><option value="wizard">Guided Wizard</option><option value="flights">Flight Tests</option><option value="settings">Settings</option></select></label>
+          <label class="toggle-row"><span><strong>Check for updates on launch</strong><small>Look for a newer SkyTune release when the app opens.</small></span><input type="checkbox" id="auto-update-check" checked></label>
         </section>
         <section class="panel season-panel" aria-labelledby="season-title"><div class="panel-heading"><div><span class="eyebrow">LOOK &amp; FEEL</span><h2 id="season-title">Christmas look</h2><p>Snowfall, a garland and fairy lights, and a festive accent for December. Choose Auto to turn it on each December, or keep it on or off all year. It only changes how SkyTune looks; game and simulator files stay untouched.</p></div></div><div class="button-row"><button type="button" class="button" data-season-choice="auto" aria-pressed="false" data-task>Auto (December)</button><button type="button" class="button" data-season-choice="christmas" aria-pressed="false" data-task>Christmas look on</button><button type="button" class="button" data-season-choice="off" aria-pressed="false" data-task>Off</button></div><p id="season-status" class="flight-note" role="status"></p></section>
         <section class="panel app-update-panel" aria-labelledby="app-update-title"><div class="panel-heading"><div><h2 id="app-update-title">App updates</h2><p>Compare this app with the published SkyTune release.</p></div><span id="app-update-state" class="update-state">Not checked</span></div><p id="app-update-message" class="flight-note" role="status">Check for updates when you’re ready.</p><p id="app-update-detail" class="flight-note"></p><footer class="panel-footer"><p>Check for updates here, then install the new version from inside SkyTune. You only need to download the app once from GitHub or Flightsim.to.</p><div class="button-row"><button id="app-update-check" class="button primary" data-task>Check for updates</button><button id="app-update-install" class="button" data-task hidden>Install update</button><button id="app-update-open" class="button" data-task>Open release page</button><button id="app-update-github" class="button" data-task>GitHub releases</button></div><p id="app-update-progress" class="flight-note" role="status" hidden></p></footer></section>
         <section class="panel welcome-settings"><div><h2>Your flight desk</h2><p class="flight-note">Run the welcome guide again to choose a simulator and tuning preferences.</p></div><button id="settings-welcome" class="button" data-task>Open welcome guide</button></section><section class="panel review" aria-labelledby="preferences-title"><h2 id="preferences-title">Tuning preferences</h2><form id="preferences-form" class="preferences-form"><label>Default tuning goal<select id="preferred-goal" data-task><option>Best visuals</option><option>Balanced</option><option>Smooth &amp; steady</option></select></label><label>Traffic for hardware recommendations<select id="preferred-traffic" data-task><option>SkyTune decides</option><option>Off</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select><small>Creator and saved profiles keep their own traffic choices.</small></label><label class="checkbox-label"><input id="remember-sim" type="checkbox" data-task> Remember my selected simulator</label><footer class="panel-footer"><p>Preferences are saved on this PC.</p><button id="save-preferences" class="button primary" data-task>Save preferences</button></footer></form></section>
         <section class="panel review" aria-labelledby="support-title"><h2 id="support-title">Files and support</h2><p class="flight-note">Profiles, backups, flight tests and change history are kept in SkyTune’s AppData folder.</p><div class="support-actions"><button id="open-data" class="button" data-task>Open SkyTune data folder ↗</button><button id="export-support" class="button" data-task>Export support report</button></div><p class="flight-note">The report includes hardware, app version and a short graphics summary. File paths, user names, flight notes and AI keys are excluded. You choose where to save it.</p><p id="settings-version" class="about-version"></p></section>
-        <section class="panel" aria-labelledby="creator-credit-title"><div class="panel-heading"><div><h2 id="creator-credit-title">About &amp; creator</h2><p>SkyTune is created and maintained by <strong>Sierra Originals</strong>.</p><p class="flight-note">Copyright © 2026 Sierra Originals. All rights reserved.</p></div></div><div class="support-actions"><button id="creator-youtube" class="button" type="button" data-task>YouTube · Sierra Originals ↗</button></div><p class="flight-note">Tip: Press <code>Ctrl+K</code> anywhere in SkyTune to jump to any page or action.</p></section>
+        <section class="panel" aria-labelledby="creator-credit-title"><div class="panel-heading"><div><h2 id="creator-credit-title">About &amp; creator</h2><p>SkyTune is created and maintained by <strong>Sierra Originals</strong>.</p><p class="flight-note">Copyright © 2026 Sierra Originals. All rights reserved.</p></div></div><div class="support-actions"><button id="creator-youtube" class="button" type="button" data-task>YouTube · Sierra Originals ↗</button><button id="settings-trailer" class="button" type="button" data-task>Watch the trailer</button><button id="settings-whats-new" class="button" type="button" data-task>What's new in v4</button></div><p class="flight-note">Tip: Press <code>Ctrl+K</code> anywhere in SkyTune to jump to any page or action.</p></section>
       </section>
       <section id="backups" aria-labelledby="backups-title" hidden>
         <div class="intro runway"><span class="eyebrow">RESTORE &amp; COMPARE</span><h1 id="backups-title">Backup History</h1><p>Compare an earlier backup with your current simulator settings.</p></div>
@@ -559,6 +626,24 @@
       <button type="button" class="button compact" id="quick-jump-close" aria-label="Close quick jump">Esc</button>
     </div>
     <div id="quick-jump-list" class="quick-jump-list" role="listbox"></div>
+  </dialog>
+  <dialog id="trailer-dialog" aria-labelledby="trailer-title">
+    <div class="panel-heading"><div><span class="eyebrow">SIERRA ORIGINALS</span><h2 id="trailer-title">SkyTune v4 trailer</h2></div><button id="trailer-close" type="button" class="button compact" data-task>Close</button></div>
+    <video id="trailer-video" controls preload="metadata" poster="media/trailer-poster.png" width="960" height="540"><source src="media/skytune-trailer.mp4" type="video/mp4">Your SkyTune build could not play the trailer here. Open the Sierra Originals channel instead.</video>
+    <p class="flight-note">SkyTune v4 · Sierra Originals. Music: “Epic Trailer” by Rafael Krux (CC BY 4.0).</p>
+    <footer class="panel-footer"><p>Watch more on YouTube.</p><button id="trailer-youtube" type="button" class="button" data-task>Open Sierra Originals on YouTube ↗</button></footer>
+  </dialog>
+  <dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
+    <div class="panel-heading"><div><span class="eyebrow">SKYTUNE v4.0</span><h2 id="whats-new-title">What's new in SkyTune v4</h2></div><button id="whats-new-close" type="button" class="button compact" data-task>Close</button></div>
+    <div class="whats-new-grid">
+      <article><span class="eyebrow">NEW</span><h3>Performance Dashboard</h3><p>See your latest test, frame pacing, readiness and the next useful change in one place.</p></article>
+      <article><span class="eyebrow">NEW</span><h3>Guided Tuning Wizard</h3><p>Measure a baseline, change one option, repeat the scene and compare the result step by step.</p></article>
+      <article><span class="eyebrow">IMPROVED</span><h3>Readiness 2.0</h3><p>Check every game at once, with readiness saved between launches.</p></article>
+      <article><span class="eyebrow">IMPROVED</span><h3>Game Library 2.0</h3><p>Filter by ready, needs you or favourites, sort your library and see store and graphics API badges.</p></article>
+      <article><span class="eyebrow">NEW</span><h3>Profile sharing</h3><p>Copy a compact share code for a game tuning profile and import one from a friend.</p></article>
+      <article><span class="eyebrow">NEW</span><h3>Trailer &amp; polish</h3><p>Watch the SkyTune v4 trailer, use compact mode and pick a custom accent colour.</p></article>
+    </div>
+    <footer class="panel-footer"><p>Thanks for using SkyTune. Created by Sierra Originals.</p><div class="button-row"><button id="whats-new-trailer" type="button" class="button" data-task>Watch the trailer</button><button id="whats-new-ok" type="button" class="button primary" data-task>Start tuning</button></div></footer>
   </dialog>
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 </body>

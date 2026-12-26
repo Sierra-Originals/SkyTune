@@ -17,6 +17,8 @@ const navigationIcons = {
   settings: ['M4 6h16M4 12h16M4 18h16','M8 3v6M16 9v6M10 15v6'],
   advanced: ['M6 3v18M18 3v18','M3 7h6v4H3zM15 13h6v4h-6z'],
   tools: ['M14 6a5 5 0 0 0-6 6L3 17l4 4 5-5a5 5 0 0 0 6-6l-3 3-4-4z'],
+  performance: ['M3 12h4l2-7 4 14 2-7h6'],
+  wizard: ['M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z'],
 };
 for (const [name, paths] of Object.entries(navigationIcons)) {
   const slot = el(name + '-nav').querySelector('span');
@@ -1149,22 +1151,23 @@ applySeason();
 syncSeasonButtons();
 
 const PAGE_GROUPS = {
-  home: 'home', games: 'games',
-  gameprofiles: 'tuning', optimiser: 'tuning', advanced: 'tuning',
+  home: 'home', games: 'games', performance: 'performance',
+  wizard: 'tuning', gameprofiles: 'tuning', optimiser: 'tuning', advanced: 'tuning',
   preflight: 'flight', flights: 'flight', journal: 'flight',
   library: 'tools', profiles: 'tools', creators: 'tools', advisor: 'tools', cleaner: 'tools', updates: 'tools', nvidia: 'tools', backups: 'tools', tools: 'tools',
   settings: 'settings',
 };
 const GROUP_PAGES = {
-  home: ['home'], games: ['games'],
-  tuning: ['gameprofiles', 'optimiser', 'advanced'],
+  home: ['home'], games: ['games'], performance: ['performance'],
+  tuning: ['wizard', 'gameprofiles', 'optimiser', 'advanced'],
   flight: ['preflight', 'flights', 'journal'],
   tools: ['library', 'profiles', 'creators', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'tools'],
   settings: ['settings'],
 };
-const GROUP_TITLES = { home: 'Home', games: 'Games', tuning: 'Tuning', flight: 'Flight', tools: 'Tools', settings: 'Settings' };
+const GROUP_TITLES = { home: 'Home', games: 'Games', performance: 'Performance', tuning: 'Tuning', flight: 'Flight', tools: 'Tools', settings: 'Settings' };
 const PAGE_META = {
-  home: ['Home', 'MSFS overview'], games: ['Games', 'Your library'], gameprofiles: ['Tuning', 'Game Tuning Profiles'],
+  home: ['Home', 'MSFS overview'], games: ['Games', 'Your library'], performance: ['Performance', 'Dashboard'],
+  wizard: ['Tuning', 'Guided Tuning Wizard'], gameprofiles: ['Tuning', 'Game Tuning Profiles'],
   optimiser: ['Tuning', 'Optimiser'], advanced: ['Tuning', 'Advanced Tuning'], preflight: ['Flight', 'Pre-flight'],
   flights: ['Flight', 'Flight Tests'], journal: ['Flight', 'Session Journal'], library: ['Tools', 'Simulators'],
   profiles: ['Tools', 'Graphics Profiles'], creators: ['Tools', 'Creator Setups'], advisor: ['Tools', 'AI Advisor'],
@@ -1216,7 +1219,7 @@ function applyMotion() {
   if (toggle) toggle.checked = !reduced;
 }
 function startPageChoice() {
-  try { const stored = localStorage.getItem('skytune-start-page'); if (['home', 'games', 'flights', 'settings'].includes(stored)) return stored; } catch { /* keep default */ }
+  try { const stored = localStorage.getItem('skytune-start-page'); if (['home', 'performance', 'games', 'wizard', 'flights', 'settings'].includes(stored)) return stored; } catch { /* keep default */ }
   return 'games';
 }
 function syncStartPage() {
@@ -1292,16 +1295,17 @@ function showPage(page) {
   message('');
   const seasonStatus = document.getElementById('season-status');
   if (seasonStatus) seasonStatus.textContent = seasonStatusText();
-  for (const name of ['home', 'games', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
+  for (const name of ['home', 'games', 'performance', 'wizard', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
     if (page === name) el(`${name}-nav`).setAttribute('aria-current', 'page');
     else el(`${name}-nav`).removeAttribute('aria-current');
   }
-  document.querySelector('.sim-picker').hidden = page === 'games';
+  const gamePage = ['games', 'performance', 'wizard'].includes(page);
+  document.querySelector('.sim-picker').hidden = gamePage;
   el('game-topbar').hidden = true;
-  el('refresh').hidden = page === 'games';
-  el('saved-drafts-open').hidden = page === 'games';
+  el('refresh').hidden = gamePage;
+  el('saved-drafts-open').hidden = gamePage;
   syncChrome(page);
   window.scrollTo(0, 0);
 }
@@ -1336,6 +1340,8 @@ syncStartPage();
 
 async function refreshPageData() {
   if (state.page === 'games') await showGames();
+  if (state.page === 'performance' && typeof showPerformance === 'function') await showPerformance();
+  if (state.page === 'wizard' && typeof showWizard === 'function') await showWizard();
   if (state.page === 'gameprofiles' && typeof gpShow === 'function') await gpShow();
   if (state.page === 'tools') await showTools();
   if (state.page === 'settings') renderAppUpdate(await api.appUpdateStatus());
@@ -2056,6 +2062,8 @@ el('open-data').onclick = () => perform(() => api.openDataFolder());
 el('creator-youtube').onclick = () => perform(() => api.openCreatorChannel('youtube'));
 
 const QUICK_JUMP_ITEMS = [
+  { title: 'Performance Dashboard', desc: 'Latest test, frame pacing, readiness and next step for the selected game', run: () => navigate('performance') },
+  { title: 'Guided Tuning Wizard', desc: 'Measure a baseline, change one option, repeat and compare', run: () => navigate('wizard') },
   { title: 'Game Library', desc: 'Windows games, Steam / Epic / GOG discovery, benchmarks and NVIDIA controls', run: () => navigate('games') },
   { title: 'Game Tuning Profiles', desc: 'Driver and in-game profiles for every Windows game, separate from MSFS presets', run: () => navigate('gameprofiles') },
   { title: 'Tools & Help', desc: 'Verify SkyTune Capture and troubleshoot recording or driver controls', run: () => navigate('tools') },
@@ -2079,6 +2087,8 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Refresh simulator status', desc: 'Re-scan MSFS installations & running state', run: () => perform(scan, 'Checking simulator status…') },
   { title: 'Open SkyTune data folder', desc: 'Open %APPDATA%\\SkyTune in Explorer', run: () => perform(() => api.openDataFolder()) },
   { title: 'Sierra Originals · YouTube (@Sierra-Originals)', desc: 'Open Sierra Originals on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
+  { title: 'Watch the SkyTune v4 trailer', desc: 'Play the brand trailer inside SkyTune', run: () => openTrailer() },
+  { title: 'What\'s new in SkyTune v4', desc: 'See the v4 highlights', run: () => openWhatsNew() },
 ];
 let quickJumpActive = 0;
 

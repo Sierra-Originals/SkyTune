@@ -1,6 +1,13 @@
 'use strict';
 
-const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null, readinessByGame: {}};
+const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null, capture: null, timer: null, bottleneck: null, readinessByGame: {}, filter: 'all', sort: 'library'};
+try {
+  const stored = JSON.parse(localStorage.getItem('skytune-readiness') || '{}');
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) Object.assign(gameDesk.readinessByGame, stored);
+} catch { /* keep an empty readiness cache */ }
+function saveReadinessCache() {
+  try { localStorage.setItem('skytune-readiness', JSON.stringify(gameDesk.readinessByGame)); } catch { /* keep the session cache */ }
+}
 const gameNode = (tag, text, className = '') => {
   const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
 };
@@ -15,9 +22,20 @@ function gameReadinessState(row) {
   const readiness = gameDesk.readinessByGame?.[row.id];
   if (readiness) {
     const attention = readiness.checks.filter(check => check.state !== 'ready').length;
-    return { attention, label: attention ? `${attention} need${attention === 1 ? 's' : ''} you` : 'Ready to test' };
+    return { attention, label: attention ? `${attention} need${attention === 1 ? 's' : ''} you` : 'Ready to test', state: readiness.state, api: readiness.api || '' };
   }
-  return { attention: row.available ? 0 : 1, label: row.available ? 'Ready to test' : 'Needs attention' };
+  return { attention: row.available ? 0 : 1, label: row.available ? 'Ready to test' : 'Needs attention', state: row.available ? 'ready' : 'unavailable', api: '' };
+}
+function updateReadinessSummary() {
+  const summary = el('games-readiness-summary');
+  if (!summary) return;
+  const rows = gameDesk.items;
+  if (!rows.length) { summary.textContent = ''; return; }
+  const cached = rows.filter(row => gameDesk.readinessByGame[row.id]);
+  if (!cached.length) { summary.textContent = 'Check all games to see what is ready to test.'; return; }
+  const ready = cached.filter(row => gameReadinessState(row).attention === 0).length;
+  const attention = cached.length - ready;
+  summary.textContent = `${cached.length} of ${rows.length} game${rows.length === 1 ? '' : 's'} checked · ${ready} ready · ${attention} need you. Readiness is saved on this PC.`;
 }
 
 function refreshGameControls() {
@@ -53,11 +71,22 @@ async function showGames() {
 
 function renderGameList() {
   const query = el('game-search').value.trim().toLocaleLowerCase();
-  const rows = gameDesk.items.filter(row => (!el('game-favourites').checked || row.favourite) && row.name.toLocaleLowerCase().includes(query));
+  let rows = gameDesk.items.filter(row => {
+    const readiness = gameReadinessState(row);
+    const matchesQuery = row.name.toLocaleLowerCase().includes(query);
+    const matchesFilter = gameDesk.filter === 'all' ||
+      (gameDesk.filter === 'ready' && readiness.attention === 0) ||
+      (gameDesk.filter === 'attention' && readiness.attention > 0) ||
+      (gameDesk.filter === 'favourites' && row.favourite);
+    return matchesQuery && matchesFilter;
+  });
+  if (gameDesk.sort === 'name') rows = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+  else if (gameDesk.sort === 'readiness') rows = [...rows].sort((a, b) => gameReadinessState(a).attention - gameReadinessState(b).attention || a.name.localeCompare(b.name));
   el('games-count').textContent = gameDesk.items.length + ' saved';
   const sideCount = el('side-count');
   if (sideCount) sideCount.textContent = String(gameDesk.items.length);
   if (typeof updateHomeGreeting === 'function') updateHomeGreeting();
+  updateReadinessSummary();
   el('game-list').replaceChildren(...rows.map(row => {
     const button = document.createElement('button'); button.className = 'game-card'; button.dataset.gameId = row.id;
     button.classList.toggle('selected', row.id === gameDesk.selected); button.setAttribute('aria-pressed', String(row.id === gameDesk.selected));
@@ -70,7 +99,13 @@ function renderGameList() {
     }
     button.append(gameNode('strong', row.name), gameNode('small', row.available ? row.process : 'Executable missing'));
     const readiness = gameReadinessState(row);
-    const dot = gameNode('span', '', 'game-status-dot' + (readiness.attention ? ' attention' : '')); dot.setAttribute('aria-hidden', 'true'); button.append(dot);
+    const badges = gameNode('span', '', 'game-badges');
+    badges.append(gameNode('span', row.store || (row.steam_id ? 'Steam' : 'Windows'), 'game-badge'));
+    if (readiness.api) badges.append(gameNode('span', readiness.api, 'game-badge'));
+    if (row.favourite) badges.append(gameNode('span', '★ Favourite', 'game-badge'));
+    button.append(badges);
+    button.append(gameNode('small', readiness.label, 'game-card-status' + (readiness.attention ? ' attention' : '')));
+    const dot = gameNode('span', '', 'game-status-dot' + (readiness.attention ? ' attention' : '')); dot.setAttribute('aria-hidden', 'true'); dot.title = readiness.label; button.append(dot);
     button.onclick = () => perform(async () => {
       if (gameSampleHeld()) return;
       gameDesk.selected = row.id; resetGameDriver(); renderGameList(); await renderGameDetail(true);
@@ -110,6 +145,7 @@ async function checkGameReadiness() {
   const result = await api.gameReadiness(game.id);
   const row = result.items[0];
   gameDesk.readinessByGame[game.id] = row;
+  saveReadinessCache();
   renderGameList();
   el('game-readiness-status').textContent = `${row.label} · ${row.checks.filter(check => check.state === 'ready').length} of ${row.checks.length} checks ready`;
   el('game-readiness-list').replaceChildren(...row.checks.map(check => {
@@ -118,7 +154,22 @@ async function checkGameReadiness() {
     return item;
   }));
   el('game-readiness-warnings').replaceChildren(...row.warnings.map(text => gameNode('li', text)));
+  if (typeof renderPerformanceReadiness === 'function') renderPerformanceReadiness();
+  if (typeof renderWizardReadiness === 'function') renderWizardReadiness();
   return result;
+}
+
+async function checkAllGamesReadiness() {
+  if (!gameDesk.items.length) { message('Add a game in Game Library first.'); return; }
+  el('games-readiness-summary').textContent = 'Checking every game in your library…';
+  const result = await api.gameReadiness(null);
+  for (const row of result.items) gameDesk.readinessByGame[row.id] = row;
+  saveReadinessCache();
+  renderGameList();
+  const counts = result.counts || {};
+  el('games-readiness-summary').textContent = `${result.items.length} game${result.items.length === 1 ? '' : 's'} checked · ${counts.ready || 0} ready · ${counts.attention || 0} need you · ${counts.unavailable || 0} unavailable. Readiness is saved on this PC.`;
+  if (typeof renderPerformanceReadiness === 'function') renderPerformanceReadiness();
+  if (typeof renderWizardReadiness === 'function') renderWizardReadiness();
 }
 
 async function addGame(steamId = '') {
@@ -310,7 +361,17 @@ el('games-nav').onclick = () => navigate('games');
 el('games-add').onclick = () => perform(() => addGame());
 el('games-steam').onclick = () => perform(findInstalledGames, 'Reading Steam, Epic and GOG installations…');
 el('games-steam-close').onclick = () => {el('steam-discovery').hidden = true;};
-el('game-search').oninput = el('game-favourites').onchange = () => {renderGameList(); refreshControls();};
+el('game-search').oninput = () => {renderGameList(); refreshControls();};
+for (const button of document.querySelectorAll('[data-game-filter]')) button.onclick = () => {
+  gameDesk.filter = button.dataset.gameFilter;
+  for (const other of document.querySelectorAll('[data-game-filter]')) {
+    other.classList.toggle('current', other === button);
+    other.setAttribute('aria-pressed', String(other === button));
+  }
+  renderGameList(); refreshControls();
+};
+el('game-sort').onchange = () => { gameDesk.sort = el('game-sort').value; renderGameList(); };
+el('games-check-all').onclick = () => perform(checkAllGamesReadiness, 'Checking every game…');
 el('game-edit-form').onsubmit = event => {event.preventDefault(); perform(async () => {
   await api.updateGame(gameDesk.selected, el('game-edit-name').value, el('game-notes').value, el('game-favourite').checked);
   await showGames(); message('Game notes saved in AppData.');
