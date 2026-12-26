@@ -1708,6 +1708,8 @@ function showAdvice(result) {
   }));
 }
 
+el('performance-nav').onclick = () => navigate('performance');
+el('wizard-nav').onclick = () => navigate('wizard');
 el('optimiser-nav').onclick = () => navigate('optimiser');
 el('gameprofiles-nav').onclick = () => navigate('gameprofiles');
 el('creators-nav').onclick = () => navigate('creators');
