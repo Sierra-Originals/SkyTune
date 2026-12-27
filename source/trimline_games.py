@@ -470,6 +470,7 @@ def readiness_checks(game, driver, available, runs, last_test):
     if any(check['state'] == 'unavailable' for check in checks if check['id'] in ('recording', 'driver')):
         warnings.append('A supported recorder or driver profile is needed for some checks. Other games still work in the library.')
     states = [check['state'] for check in checks]
-    state = 'unavailable' if 'unavailable' in states else ('attention' if 'attention' in states else 'ready')
+    # A driver check that has not been run needs attention; only a missing game file makes the game unavailable.
+    state = 'unavailable' if not available else ('ready' if set(states) == {'ready'} else 'attention')
     return {'id': game['id'], 'name': game['name'], 'state': state, 'label': READINESS_STATES[state],
             'api': api, 'checks': checks, 'warnings': warnings}

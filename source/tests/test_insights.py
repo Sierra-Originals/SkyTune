@@ -54,6 +54,19 @@ class Verdict(unittest.TestCase):
         self.assertEqual([row['metrics']['present_fps'] for row in run(f'i.comparableHistory({json.dumps(tests)})')], [1, 2, 3])
         self.assertEqual(run('i.comparableHistory([])'), [])
 
+    def test_highlight_colours_stay_readable(self):
+        def luminance(value):
+            parts = [int(value[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            parts = [p / 12.92 if p <= .04045 else ((p + .055) / 1.055) ** 2.4 for p in parts]
+            return .2126 * parts[0] + .7152 * parts[1] + .0722 * parts[2]
+        ink, panel = luminance('#042420'), luminance('#121f30')
+        for colour in ('#000000', '#0000ff', '#7a0019', '#123456', '#7de3cc', '#ffffff'):
+            with self.subTest(colour=colour):
+                shown = luminance(run(f"i.readableAccent('{colour}')"))
+                self.assertGreaterEqual((shown + .05) / (ink + .05), 4.5)
+                self.assertGreaterEqual((shown + .05) / (panel + .05), 4.5)
+        self.assertEqual(run("i.readableAccent('#7de3cc')"), '#7de3cc')
+
     def test_suggested_names(self):
         self.assertEqual(run('[i.suggestedTestName([]),i.suggestedTestName([1,2])]'), ['Baseline', 'Test 3'])
 

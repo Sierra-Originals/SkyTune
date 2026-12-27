@@ -23,6 +23,14 @@ for (const button of navGroups) {
   };
 }
 
+// Each page header repeats its sidebar icon, so the page and its menu entry read as one place.
+for (const intro of document.querySelectorAll('.intro.runway:not(.home-hero)')) {
+  const icon = el(`${intro.closest('section').id}-nav`).querySelector('svg')?.cloneNode(true);
+  if (!icon) continue;
+  const tile = document.createElement('span'); tile.className = 'page-icon'; tile.setAttribute('aria-hidden', 'true');
+  tile.append(icon); intro.prepend(tile);
+}
+
 // Say why MSFS controls are unavailable instead of leaving a page of greyed-out buttons.
 const SIM_PAGES = new Set(['preflight', 'optimiser', 'advanced', 'profiles', 'creators', 'flights', 'advisor', 'updates', 'nvidia', 'backups']);
 function refreshDesk() {

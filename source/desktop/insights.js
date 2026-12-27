@@ -54,4 +54,13 @@ function comparableHistory(tests, limit = 12) {
 }
 function suggestedTestName(tests) { return tests.length ? `Test ${tests.length + 1}` : 'Baseline'; }
 
-if (typeof module !== 'undefined') module.exports = {testVerdict, previousTest, comparableHistory, suggestedTestName, signedPercent};
+// Lighten a chosen highlight colour just enough to read on SkyTune's dark panels and under dark button text.
+function readableAccent(hex) {
+  let rgb = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+  const light = () => rgb.map(value => value / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+    .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+  while (light() < .28) rgb = rgb.map(value => Math.ceil(value + (255 - value) * .08));
+  return '#' + rgb.map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+if (typeof module !== 'undefined') module.exports = {testVerdict, previousTest, comparableHistory, suggestedTestName, signedPercent, readableAccent};

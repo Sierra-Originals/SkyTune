@@ -113,29 +113,28 @@ function maybeOfferTour(setup) {
 
 // The checker has a genuine indeterminate network phase, never a simulated percentage.
 const updateExtras = gameNode('div','','update-experience');
-updateExtras.innerHTML = '<div id="app-update-progress" hidden><progress aria-label="Checking the published release"></progress><p id="app-update-elapsed" class="flight-note" role="status"></p></div><p id="app-update-last-good" class="flight-note" hidden></p><section id="app-update-recovery" class="update-recovery" hidden><h3>Keep using SkyTune while you check.</h3><ol><li>Check your connection and try again. A failed check does not change the installed app.</li><li>Open an official release page if the checker is unavailable.</li><li>For an upgrade or repair, close SkyTune and run SkyTuneSetup.exe for your current installation. Your data remains in AppData.</li></ol></section><div class="button-row"><button id="app-update-retry" class="button" data-task hidden>Retry check</button><button id="app-update-github" class="text-button" data-task>GitHub releases ↗</button><button id="app-update-help" class="text-button" data-task>Setup & recovery help</button></div>';
+updateExtras.innerHTML = '<div id="app-update-checking" hidden><progress aria-label="Checking the published release"></progress><p id="app-update-elapsed" class="flight-note" role="status"></p></div><p id="app-update-last-good" class="flight-note" hidden></p><details id="app-update-recovery" class="update-recovery" hidden><summary>What to do if the check keeps failing</summary><ol><li>Check your connection and try again. A failed check does not change the installed app.</li><li>Open an official release page if the checker is unavailable.</li><li>For an upgrade or repair, close SkyTune and run SkyTuneSetup.exe for your current installation. Your data remains in AppData.</li></ol></details><div class="button-row"><button id="app-update-help" class="text-button" data-task>Setup & recovery help</button></div>';
 el('app-update-panel')?.append(updateExtras);
 if (!updateExtras.isConnected) el('app-update-title').closest('section').append(updateExtras);
 const baseRenderUpdate = renderAppUpdate;
 renderAppUpdate = result => {
   baseRenderUpdate(result);
   const failed = result.status === 'unavailable';
-  el('app-update-retry').hidden = !failed; el('app-update-recovery').hidden = !failed;
+  el('app-update-recovery').hidden = !failed;
   const last = result.last_success;
   el('app-update-last-good').hidden = !failed || !last?.version;
   el('app-update-last-good').textContent = last?.version ? `Last successful check: v${last.version}${last.checked_at ? ' · ' + new Date(last.checked_at).toLocaleString() : ''}. This is historical, not a current update check.` : '';
 };
 checkAppUpdate = async () => {
-  el('app-update-progress').hidden = false; el('app-update-state').textContent = 'Checking…';
+  el('app-update-checking').hidden = false; el('app-update-state').textContent = 'Checking…';
   el('app-update-message').textContent = 'Contacting Flightsim.to and verifying the SkyTune listing and version…';
-  el('app-update-retry').hidden = true; el('app-update-recovery').hidden = true;
+  el('app-update-recovery').hidden = true;
   const start = Date.now();
   const elapsed = () => {el('app-update-elapsed').textContent = `Waiting for the release service · ${Math.floor((Date.now()-start)/1000)}s elapsed. The network request has a 10s timeout.`;};
   elapsed(); const timer = setInterval(elapsed,1000);
   try {renderAppUpdate(await api.checkAppUpdates());}
   catch(error) {renderAppUpdate({status:'unavailable',installed_version:el('engine-state').textContent.replace(/^.*v/,''),message:'The update check could not finish. Retry or open an official release page.'}); throw error;}
-  finally {clearInterval(timer); el('app-update-progress').hidden = true;}
+  finally {clearInterval(timer); el('app-update-checking').hidden = true;}
 };
-el('app-update-retry').onclick=()=>perform(checkAppUpdate,'Checking for app updates…');
 el('app-update-github').onclick=()=>perform(()=>api.openAppGithub());
 el('app-update-help').onclick=()=>navigate('tools');

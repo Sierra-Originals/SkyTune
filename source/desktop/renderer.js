@@ -1177,8 +1177,6 @@ function showPage(page) {
   }
   const gamePage = Object.hasOwn(GAME_PAGES, page);
   document.querySelector('.sim-picker').hidden = gamePage;
-  el('game-topbar').hidden = !gamePage;
-  if (gamePage) el('game-topbar-page').textContent = GAME_PAGES[page];
   el('refresh').hidden = gamePage;
   el('saved-drafts-open').hidden = gamePage;
   window.scrollTo(0, 0);
@@ -1922,19 +1920,19 @@ el('open-data').onclick = () => perform(() => api.openDataFolder());
 el('creator-youtube').onclick = () => perform(() => api.openCreatorChannel('youtube'));
 
 const QUICK_JUMP_ITEMS = [
-  { title: 'Performance Dashboard', desc: 'Latest test, frame pacing, readiness and next step for the selected game', run: () => navigate('performance') },
+  { title: 'Performance', desc: 'Latest test, frame pacing, readiness and next step for the selected game', run: () => navigate('performance') },
   { title: 'Guided Tuning Wizard', desc: 'Measure a baseline, change one option, repeat and compare', run: () => navigate('wizard') },
   { title: 'Game Library', desc: 'Windows games, Steam / Epic / GOG discovery, benchmarks and NVIDIA controls', run: () => navigate('games') },
   { title: 'Game Tuning Profiles', desc: 'Driver and in-game profiles for every Windows game, separate from MSFS presets', run: () => navigate('gameprofiles') },
   { title: 'Tools & Help', desc: 'Verify SkyTune Capture and troubleshoot recording or driver controls', run: () => navigate('tools') },
   { title: 'Saved graphics drafts', desc: 'Continue PC or VR choices saved for later', run: () => perform(openSavedDrafts) },
   { title: 'Check for app updates', desc: 'Compare with the published SkyTune release', run: () => {showPage('settings');perform(async () => {await showPreferences();await checkAppUpdate();});} },
-  { title: 'Home', desc: 'Flight deck overview & simulator checks', run: () => navigate('home') },
+  { title: 'MSFS Overview', desc: 'Flight deck overview & simulator checks', run: () => navigate('home') },
   { title: 'Simulators', desc: 'Library, favourites & custom UserCfg.opt', run: () => navigate('library') },
   { title: 'Pre-flight', desc: 'Personal checklist & flight preparation', run: () => navigate('preflight') },
   { title: 'Optimiser', desc: 'PC/VR tuning goals, DLSS & preview', run: () => navigate('optimiser') },
   { title: 'Creator Setups', desc: 'Community-published MSFS 2024 graphics values, on their own page', run: () => navigate('creators') },
-  { title: 'Profiles', desc: 'Saved graphics profiles & import/export', run: () => navigate('profiles') },
+  { title: 'Graphics Profiles', desc: 'Saved graphics profiles & import/export', run: () => navigate('profiles') },
   { title: 'Flight Tests', desc: 'SkyTune Capture captures & comparisons', run: () => navigate('flights') },
   { title: 'Session Journal', desc: 'Searchable log of preparations & runs', run: () => navigate('journal') },
   { title: 'AI Advisor', desc: 'Diagnose stutters, blur & pop-in', run: () => navigate('advisor') },

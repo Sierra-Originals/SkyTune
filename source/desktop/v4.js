@@ -268,7 +268,9 @@ function applyDensity() {
 function applyAccent() {
   let accent = '';
   try { accent = localStorage.getItem('skytune-accent') || ''; } catch { /* keep theme accent */ }
+  const chosen = accent;
   if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
+    accent = readableAccent(accent);
     document.documentElement.style.setProperty('--accent', accent);
     document.documentElement.style.setProperty('--action', accent);
   } else {
@@ -276,7 +278,7 @@ function applyAccent() {
     document.documentElement.style.removeProperty('--action');
   }
   const input = el('accent-color');
-  if (input) input.value = accent || '#7de3cc';
+  if (input) input.value = chosen || '#7de3cc';
 }
 
 el('performance-open-games').onclick = () => navigate('games');

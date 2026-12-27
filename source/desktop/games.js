@@ -4,6 +4,10 @@ const gameDesk = {items: [], selected: '', tests: [], driver: null, review: null
 try {
   const stored = JSON.parse(localStorage.getItem('skytune-readiness') || '{}');
   if (stored && typeof stored === 'object' && !Array.isArray(stored)) Object.assign(gameDesk.readinessByGame, stored);
+  // Results saved by 4.0.0 used "Unavailable" for checks that had only not been run.
+  for (const row of Object.values(gameDesk.readinessByGame)) {
+    if (row?.state === 'unavailable' && row.checks?.some(check => check.id === 'game_files' && check.state === 'ready')) Object.assign(row, {state: 'attention', label: 'Needs attention'});
+  }
 } catch { /* keep an empty readiness cache */ }
 function saveReadinessCache() {
   try { localStorage.setItem('skytune-readiness', JSON.stringify(gameDesk.readinessByGame)); } catch { /* keep the session cache */ }
@@ -393,5 +397,5 @@ el('game-driver-apply').onclick = () => perform(async () => {
 const gamesHome = gameNode('section', '', 'panel home-games');
 gamesHome.append(gameNode('span', 'WINDOWS GAMES', 'eyebrow'), gameNode('h2', 'Your games, one performance desk.'),
   gameNode('p', 'A library for Windows games, repeatable performance tests and supported NVIDIA application profiles.'));
-const gamesHomeButton = gameNode('button', 'Open Game Library →', 'button primary'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
+const gamesHomeButton = gameNode('button', 'Open Game Library →', 'button'); gamesHomeButton.onclick = () => navigate('games'); gamesHomeButton.dataset.task = '';
 gamesHome.append(gamesHomeButton); el('home').querySelector('.home-hero').after(gamesHome);

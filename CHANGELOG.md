@@ -4,6 +4,11 @@
 
 - Restored SkyTune's 3.4 design: the wing logo, the original sidebar and the navy and teal look, on every page. Performance, Guided Tuning Wizard, readiness checks, library filters and sorting, badges, profile share codes, What's new and the Christmas look all remain.
 - Moved the opening page, highlight colour, tighter spacing, animations and update-check choices into one Display and startup panel in Settings.
+- Page titles now match the sidebar, with one shared header for every page, and Settings uses two columns with switches.
+- Search for pages and games from the top bar on every page.
+- Clearer check boxes, spacing, small text and driver setting rows. Custom highlight colours are lightened when needed so they stay readable.
+- Games are only called Unavailable when their file is missing; checks that have not been run now say Needs attention.
+- Fixed the update check's progress bar, which never appeared, and a second GitHub link that did nothing.
 - Grouped the sidebar by what you want to do: Your games, Tune MSFS, Plan & test flights, and Fix & restore. Groups open and close and remember your choice; Tools & Help and Settings are always visible.
 - Added a plain-language result after each comparison: the change helped, made it slower, had a mixed result or made no clear difference. Differences under 3% count as normal variation, and tests with different scenes or lengths are not judged.
 - Added Results over time, a target FPS for each game and a game picker to Performance.
