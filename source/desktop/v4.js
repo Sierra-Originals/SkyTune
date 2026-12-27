@@ -278,7 +278,7 @@ function applyAccent() {
     document.documentElement.style.removeProperty('--action');
   }
   const input = el('accent-color');
-  if (input) input.value = chosen || '#7de3cc';
+  if (input) input.value = chosen || '#5ed4ea';
 }
 
 el('performance-open-games').onclick = () => navigate('games');
@@ -336,7 +336,7 @@ el('accent-color').oninput = event => {
 el('accent-reset').onclick = () => {
   try { localStorage.removeItem('skytune-accent'); } catch { /* keep session */ }
   applyAccent();
-  message('SkyTune teal is back.');
+  message('SkyTune cyan is back.');
 };
 el('auto-update-check').onchange = event => {
   try { localStorage.setItem('skytune-auto-update', event.target.checked ? 'on' : 'off'); } catch { /* keep session */ }

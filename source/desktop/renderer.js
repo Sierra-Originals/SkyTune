@@ -120,8 +120,8 @@ function drawFrameGraph(canvas) {
       context.lineTo(firstX, bottom);
       context.closePath();
       const fill = context.createLinearGradient(0, top, 0, bottom);
-      fill.addColorStop(0, 'rgba(121, 232, 206, 0.18)');
-      fill.addColorStop(1, 'rgba(121, 232, 206, 0.0)');
+      fill.addColorStop(0, 'rgba(94, 212, 234, 0.18)');
+      fill.addColorStop(1, 'rgba(94, 212, 234, 0.0)');
       context.fillStyle = fill;
       context.fill();
     }
@@ -134,7 +134,7 @@ function drawFrameGraph(canvas) {
 function recordedGraph(id, metrics) {
   const series = metrics.timeline ? [0, 1].map((column, index) => ({
     label: index ? 'Peak frame interval' : 'Mean frame interval',
-    color: index ? '#fac580' : '#71eed7',
+    color: index ? '#fac580' : '#5ed4ea',
     seconds: metrics.span_seconds,
     values: metrics.timeline.map(point => point?.[column] ?? null),
   })) : [];
@@ -1441,7 +1441,7 @@ async function showFlightComparison() {
   frameGraph('comparison-canvas', result.timelines.filter(Boolean).length === 2
     ? result.timelines.map((metrics, index) => ({
       label: index ? 'After peak intervals' : 'Baseline peak intervals',
-      color: index ? '#71eed7' : '#8ca9c3', seconds: metrics.span_seconds,
+      color: index ? '#5ed4ea' : '#8ca9c3', seconds: metrics.span_seconds,
       values: metrics.timeline.map(point => point?.[1] ?? null),
     })) : []);
   status.textContent = result.mismatches.length
