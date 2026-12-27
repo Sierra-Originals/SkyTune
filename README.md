@@ -33,7 +33,7 @@ A five-step app tour, tabbed game workspace, detailed cache previews and clearer
 
 Steam-linked entries launch through Steam. Other entries launch the chosen executable; games that need launcher authentication should be opened from their usual launcher. Discovery never executes install scripts or manifest launch commands. Adding the same EXE again keeps the existing notes and tests; linking it to Steam updates its launcher association.
 
-![SkyTune game workspace with illustrative test data](screenshots/v3.4-game-workspace.png)
+![SkyTune 4.1 Performance page with sample test data](screenshots/v4.1-performance.png)
 
 Screenshot uses controlled test data. Actual game measurements depend on the rendering path and driver.
 
