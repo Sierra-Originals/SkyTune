@@ -25,3 +25,11 @@ Downloads and installation remain user initiated through the official release pa
 ## Validation
 
 Tests cover per-game isolation, saved notes, navigation, tour persistence, cache inventory exclusions, historical update results and offline/rate-limit behavior. Desktop checks use synthetic timing data and disposable cache files. They do not exercise live gameplay, driver writes or deletions of real caches. The installer must also pass the packaged-app checks before being delivered.
+
+## Game readiness
+
+Overview in a game's workspace answers "is this ready to test?" before a recording is attempted. The check reads only what is already on this computer: whether the selected executable is still in its folder, how many saved tests the game has, and a graphics-API hint from files beside the executable (for example `dxgi.dll`, `d3d12.dll`, `vulkan-1.dll`). It reports one state per game — Ready to test, Needs attention or Unavailable — with the individual checks, their plain-language detail and a short list of what to do next.
+
+The check never installs, launches, records or changes a game, its driver profile or its settings, and it does not claim a feature is installed. Driver and recorder results appear only after those tools are run in the game; until then readiness says so rather than guessing. Readiness is per game, so a title with no saved baseline or an unsupported driver still stays in the library and keeps its notes and tests.
+
+`TrimlineEngine.game_readiness` (with no argument, the whole library) backs the desktop `gameReadiness` command. Tests cover a game with no saved tests, one with a saved baseline, a missing executable and the folder hints, and confirm the executable and library files are left untouched.

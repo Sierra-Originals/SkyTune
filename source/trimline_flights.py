@@ -161,7 +161,7 @@ def assess_comparison(first, second):
         warnings.append("The samples came from different simulator settings locations.")
     first_duration, second_duration = (run["metrics"].get("duration") for run in (first, second))
     if bool(first_duration) != bool(second_duration):
-        warnings.append("PresentMon and DevMode use different FPS measures. Record both runs with the same method.")
+        warnings.append("SkyTune Capture and DevMode use different FPS measures. Record both runs with the same method.")
     elif first_duration and first_duration != second_duration:
         warnings.append("The recording lengths differ. Use the same duration for both flights.")
     for key in ("Video/FrameGeneration", "Video/DLSSG", "Video/NBFramesToGenerate"):
@@ -199,7 +199,7 @@ def assess_comparison(first, second):
     notes = ["This compares the samples you recorded. It cannot prove which setting caused a change.",
              "Repeat the same aircraft, view, location, weather, traffic and FPS measure. Small differences can be sample variation."]
     if first_duration and second_duration:
-        notes.append("PresentMon measures app presents. The 1% low uses the mean of the slowest 1% of frame intervals.")
+        notes.append("SkyTune Capture measures app presents. The 1% low uses the mean of the slowest 1% of frame intervals.")
     return {"title": title, "status": status, "warnings": warnings, "notes": notes, "metrics": metrics, "bars": bars}
 
 
@@ -209,7 +209,7 @@ def performance_report(run):
              f"Conditions: {run['scenario'] or 'Not recorded'}", ""]
     metrics = run["metrics"]
     if metrics.get("duration"):
-        lines.append(f"Intel PresentMon · {metrics['duration']} seconds · {metrics['frames']} frame intervals")
+        lines.append(f"SkyTune Capture · {metrics['duration']} seconds · {metrics['frames']} frame intervals")
     for key, label, unit in (*READOUT_METRICS, *CAPTURE_METRICS):
         if key in metrics:
             lines.append(f"{label}: {metrics[key]:g}{unit}")
@@ -221,7 +221,7 @@ def performance_report(run):
             end = index * metrics["span_seconds"] / len(metrics["timeline"])
             values = f"{point[0]:g}, {point[1]:g}" if point else "No intervals"
             lines.append(f"{end:.2f}, {values}")
-    lines.extend(["", "PresentMon measures intervals between app presents. DevMode readings use their own measure.",
+    lines.extend(["", "SkyTune Capture measures intervals between app presents. DevMode readings use their own measure.",
                   "1% low uses the mean of the slowest 1% of frame intervals.",
                   "Repeat the same aircraft, location, weather, traffic, view and recording length.",
                   "Includes flight labels. File paths, API keys and flight notes are excluded."])

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from trimline_engine import TrimlineEngine, sim
-from trimline_presentmon import bundled_executable
+from trimline_presentmon import bundled_executable, bundled_hook
 
 
 class ToolHealthTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class ToolHealthTests(unittest.TestCase):
         self.enterContext(patch.object(sim, "sim_running", return_value=False))
         self.engine = TrimlineEngine()
         self.engine.hardware = dict(sim.DEMO_HW)
-        self.engine.presentmon.binary = self.root / "PresentMon.exe"
+        self.engine.presentmon.binary = self.root / "SkyTunePresentMon.exe"
         self.cfg = self.root / "UserCfg.opt"
         shutil.copyfile(Path(__file__).with_name("sample_UserCfg_2024.opt"), self.cfg)
         self.original = self.cfg.read_bytes()
@@ -38,6 +38,7 @@ class ToolHealthTests(unittest.TestCase):
             start.assert_not_called()
 
     def test_modified_recorder_never_reports_ready(self):
+        shutil.copyfile(bundled_hook(), self.engine.presentmon.binary.with_name("SkyTuneHook.dll"))
         self.engine.presentmon.binary.write_bytes(b"modified file, never execute")
         row = self.item("recorder")
         self.assertEqual(row["status"], "Verification failed")
@@ -45,6 +46,7 @@ class ToolHealthTests(unittest.TestCase):
 
     def test_verified_vendor_binary_and_helper_presence_are_separate(self):
         shutil.copyfile(bundled_executable(), self.engine.presentmon.binary)
+        shutil.copyfile(bundled_hook(), self.engine.presentmon.binary.with_name("SkyTuneHook.dll"))
         self.assertEqual(self.item("recorder")["status"], "Permission helper missing")
         self.engine.presentmon.binary.with_name("SkyTuneCapture.exe").write_bytes(b"presence fixture, never executed")
         row = self.item("recorder")

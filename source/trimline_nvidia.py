@@ -100,6 +100,12 @@ TIPS = {
 EXECUTABLES = {"2020": "FlightSimulator.exe", "2024": "FlightSimulator2024.exe"}
 
 
+def open_session(session, edition, executable=None):
+    """Call a session factory with or without an executable argument."""
+    if executable is None:
+        return session(edition)
+    return session(edition, executable)
+
 def label(key, current):
     if current is None:
         return "Unavailable in this driver"
@@ -150,9 +156,12 @@ class NvidiaError(ValueError):
 
 class DriverSession(AbstractContextManager):
     def __init__(self, edition, executable=None):
-        if executable is None and edition not in EXECUTABLES:
+        if executable is not None:
+            self.exe = process_name(executable)
+        elif edition in EXECUTABLES:
+            self.exe = EXECUTABLES[edition]
+        else:
             raise NvidiaError("Choose a recognised MSFS 2020 or 2024 settings file first.")
-        self.exe = process_name(executable) if executable else EXECUTABLES[edition]
         self.handle = HANDLE()
         self.profile = HANDLE()
         self.functions = {}
@@ -284,10 +293,31 @@ class NvidiaControls:
                 continue
         return None
 
-    def scan(self, edition, directory):
+    def apply_profile(self, review):
+        """Stage and save a reviewed set of driver settings read from an earlier snapshot."""
+        if not isinstance(review, dict) or not review.get("targets"):
+            raise ValueError("Review the game profile changes before applying them.")
+        with open_session(self.session, review.get("edition"), review.get("executable")) as driver:
+            if driver.snapshot() != review["before"]:
+                raise ValueError("The NVIDIA profile changed since the preview. Refresh and review it again.")
+            for key, target in review["targets"].items():
+                driver.stage(key, target)
+            after = driver.snapshot()
+            directory = Path(review["directory"])
+            directory.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+            recovery = directory / f"nvidia-{stamp}-{uuid4().hex[:8]}.json"
+            with recovery.open("x", encoding="utf-8") as file:
+                json.dump({"before": review["before"], "after": after, "changes": list(review["targets"])}, file)
+                file.flush()
+                os.fsync(file.fileno())
+            driver.save()
+        return {"changed": len(review["targets"]), "profile": review["before"]["profile"], "restored": False}
+
+    def scan(self, edition, directory, executable=None):
         self.review = None
         try:
-            with self.session(edition) as driver:
+            with open_session(self.session, edition, executable) as driver:
                 current = driver.snapshot()
                 return {"available": True, "profile": current["profile"], "exe": current["exe"],
                         "applications": current["applications"], "driver": current["driver"], "gpu": driver.gpu,
@@ -299,9 +329,9 @@ class NvidiaControls:
         except NvidiaError as error:
             return {"available": False, "message": str(error)}
 
-    def preview(self, edition, directory, values, restore=False):
+    def preview(self, edition, directory, values, restore=False, executable=None):
         self.review = None
-        with self.session(edition) as driver:
+        with open_session(self.session, edition, executable) as driver:
             before = driver.snapshot()
         if restore:
             saved = self.history(directory, before)
@@ -314,7 +344,7 @@ class NvidiaControls:
                     "after": "Use global / driver default" if target.get("inherit") else label(key, target)}
                    for key, target in proposed.items()]
         token = uuid4().hex
-        self.review = {"token": token, "edition": edition, "directory": directory,
+        self.review = {"token": token, "edition": edition, "directory": directory, "executable": executable,
                        "before": before, "targets": proposed, "restore": restore}
         return {"token": token, "changes": changes, "profile": before["profile"], "exe": before["exe"],
                 "applications": before["applications"], "restore": restore}
@@ -323,7 +353,7 @@ class NvidiaControls:
         review = self.review
         if not review or review["token"] != token or not review["targets"]:
             raise ValueError("Review the NVIDIA changes before applying them.")
-        with self.session(review["edition"]) as driver:
+        with open_session(self.session, review["edition"], review.get("executable")) as driver:
             if driver.snapshot() != review["before"]:
                 self.review = None
                 raise ValueError("The NVIDIA profile changed since the preview. Refresh and review it again.")

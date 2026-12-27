@@ -1,0 +1,8 @@
+SkyTune Capture
+Copyright (c) 2026 Sierra Originals. All rights reserved.
+
+SkyTune Capture is SkyTune's own in-game frame-time recorder. It is built from the source in
+source/native/skytune-capture/ and is distributed under the same terms as SkyTune.
+
+The CSV column names follow the public PresentMon console output schema so existing SkyTune
+recordings and tools remain compatible. No Intel PresentMon code or binary is included.

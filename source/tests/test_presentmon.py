@@ -83,7 +83,7 @@ class PresentMonTests(unittest.TestCase):
         comparison = self.engine.flight_compare(before["id"], result["after"])
         self.assertEqual(comparison["assessment"]["status"], "better")
         self.assertEqual(comparison["captures"], [30, 30])
-        self.assertIn("PresentMon", self.engine.flight_report(before["id"], result["after"]))
+        self.assertIn("SkyTune Capture", self.engine.flight_report(before["id"], result["after"]))
         manual = self.engine.flight_save(self.path, "Manual", "A320", "EGLL", "", "50 FPS")
         mixed = self.engine.flight_compare(before["id"], manual["id"])
         self.assertEqual(mixed["metrics"], [])
@@ -142,10 +142,13 @@ class PresentMonTests(unittest.TestCase):
     def test_windows_permission_cancellation_removes_staged_folder(self):
         import hashlib
         recorder = PresentMon()
-        recorder.binary = self.root / "PresentMon.exe"
+        recorder.binary = self.root / "SkyTunePresentMon.exe"
         recorder.binary.write_bytes(b"test tool")
+        hook = recorder.binary.with_name("SkyTuneHook.dll")
+        hook.write_bytes(b"test hook")
         recorder.binary.with_name("SkyTuneCapture.exe").write_bytes(b"test helper")
         with patch("trimline_presentmon.SHA256", hashlib.sha256(b"test tool").hexdigest()), \
+                patch("trimline_presentmon.HOOK_SHA256", hashlib.sha256(b"test hook").hexdigest()), \
                 patch("trimline_presentmon.ElevatedRecorder", side_effect=ValueError("Windows permission was cancelled")):
             with self.assertRaisesRegex(ValueError, "cancelled"):
                 recorder.start("2024", "sample", {}, 30, elevated=True)

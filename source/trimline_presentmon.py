@@ -1,4 +1,4 @@
-"""Timed, local PresentMon captures for the selected simulator."""
+"""Timed, local SkyTune Capture recordings for the selected simulator or game."""
 import csv
 import hashlib
 import math
@@ -15,8 +15,9 @@ from trimline_capture_access import ElevatedRecorder
 from trimline_games import process_name
 from trimline_bottleneck import summarize_timings
 
-VERSION = "2.6.0"
-SHA256 = "b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af"
+VERSION = "1.1.1"
+SHA256 = "6601bca3ba921c44dd0fd3b6c2b54d9247b3db7eb49f6e70fdbd1d919aa58f0a"
+HOOK_SHA256 = "fe8c6f2a90f244011e71c235d8c00897210af34df2e90ddcc78727c67890e856"
 PROCESSES = {"2020": "FlightSimulator.exe", "2024": "FlightSimulator2024.exe"}
 DURATIONS = (30, 60, 90)
 DELAY = 8
@@ -26,21 +27,35 @@ UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 
 def bundled_executable():
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent.parent / "presentmon" / "PresentMon.exe"
-    return Path(__file__).with_name("vendor") / "presentmon" / "PresentMon.exe"
+        return Path(sys.executable).parent.parent / "capture" / "SkyTunePresentMon.exe"
+    return Path(__file__).with_name("vendor") / "skytune-capture" / "SkyTunePresentMon.exe"
+
+
+def bundled_hook():
+    return bundled_executable().with_name("SkyTuneHook.dll")
+
+
+def _verified(path, expected):
+    try:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest() == expected
+    except OSError:
+        return False
 
 
 def frame_summary(file, process, seconds, process_id=None):
     if not file.is_file() or not 0 < file.stat().st_size <= MAX_CSV:
-        raise ValueError("PresentMon did not return usable frame data. Load into gameplay and keep the selected game in view during recording.")
+        raise ValueError("SkyTune Capture did not return usable frame data. Load into gameplay and keep the selected game in view during recording.")
     chains = {}
+    hook_capture = False
     with file.open("rb") as stream:
         encoding = "utf-16" if stream.read(2) in UTF16_BOMS else "utf-8-sig"
     with file.open(encoding=encoding, errors="replace", newline="") as stream:
         rows = csv.DictReader(stream)
         required = {"Application", "ProcessID", "SwapChainAddress", "MsBetweenPresents"}
         if not required.issubset(rows.fieldnames or ()):
-            raise ValueError("PresentMon did not return the expected frame data.")
+            raise ValueError("SkyTune Capture did not return the expected frame data.")
+        hook_capture = "CaptureMethod" in (rows.fieldnames or ())
         for row in rows:
             if (row["Application"] or "").casefold() != process.casefold():
                 continue
@@ -82,7 +97,7 @@ def frame_summary(file, process, seconds, process_id=None):
             "slow_frames": sum(frame > 50 for frame in frames),
             "over_33": sum(frame > 33.3 for frame in frames),
             "peak_ms": round(max(frames), 2), "span_seconds": round(span, 3), "timeline": timeline}
-    timing = summarize_timings(primary, seconds)
+    timing = summarize_timings(primary, seconds, cpu_only=hook_capture)
     if timing:
         result['timing'] = timing
     return result
@@ -96,17 +111,15 @@ class PresentMon:
         self.permission_needed = False
 
     def installation_health(self):
-        """Inspect bundled files without starting ETW or requesting elevation."""
-        try:
-            with self.binary.open("rb") as stream:
-                verified = hashlib.file_digest(stream, "sha256").hexdigest() == SHA256
-        except OSError:
-            return {"state": "attention", "status": "Recorder missing", "note": "Run SkyTune Setup again to restore Intel PresentMon."}
-        if not verified:
+        """Inspect bundled files without injecting or requesting elevation."""
+        hook = self.binary.with_name("SkyTuneHook.dll")
+        if not self.binary.is_file() or not hook.is_file():
+            return {"state": "attention", "status": "Recorder missing", "note": "Run SkyTune Setup again to restore SkyTune Capture."}
+        if not _verified(self.binary, SHA256) or not _verified(hook, HOOK_SHA256):
             return {"state": "attention", "status": "Verification failed", "note": "Run SkyTune Setup again to replace the recorder. It will not be started."}
         helper = self.binary.with_name("SkyTuneCapture.exe").is_file()
         return {"state": "ready" if helper else "attention", "status": "Recorder verified" if helper else "Permission helper missing",
-                "note": f"Intel PresentMon {VERSION} passed its SHA-256 check. " +
+                "note": f"SkyTune Capture {VERSION} passed its SHA-256 check. " +
                 ("Recording permission is checked when a capture starts." if helper else "Normal recording is available. Run SkyTune Setup to restore the Windows permission helper.")}
 
     def start(self, edition, source, settings, seconds, elevated=False):
@@ -122,22 +135,18 @@ class PresentMon:
             raise ValueError("Choose a recording length of 30, 60 or 90 seconds.")
         if process_id is not None and (type(process_id) is not int or not 1 <= process_id <= 0xFFFFFFFF):
             raise ValueError('Choose a running game before recording.')
-        if sys.platform != "win32" or not self.binary.is_file():
-            raise ValueError("PresentMon is missing. Run SkyTune Setup to restore it.")
-        with self.binary.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != SHA256:
-                raise ValueError("PresentMon could not be verified. Run SkyTune Setup to restore it.")
+        hook = self.binary.with_name("SkyTuneHook.dll")
+        if sys.platform != "win32" or not self.binary.is_file() or not hook.is_file():
+            raise ValueError("SkyTune Capture is missing. Run SkyTune Setup to restore it.")
+        if not _verified(self.binary, SHA256) or not _verified(hook, HOOK_SHA256):
+            raise ValueError("SkyTune Capture could not be verified. Run SkyTune Setup to restore it.")
         token = uuid4().hex
         root = Path(sim.skytune_data_dir()) / "performance"
         root.mkdir(parents=True, exist_ok=True)
-        temporary = tempfile.TemporaryDirectory(prefix="capture-", dir=root)
+        temporary = tempfile.TemporaryDirectory(prefix="capture-", dir=root, ignore_cleanup_errors=True)
         folder = Path(temporary.name)
-        session = "SkyTune-" + token
-        target = ["--process_id", str(process_id)] if process_id else ["--process_name", process]
-        args = [str(self.binary), *target, "--output_stdout", "--no_console_stats",
-                "--no_track_input",
-                "--delay", str(DELAY), "--timed", str(seconds), "--terminate_after_timed",
-                "--session_name", session]
+        target = ["--process-id", str(process_id)] if process_id else ["--process", process]
+        args = [str(self.binary), "--folder", str(folder), "--delay", str(DELAY), "--seconds", str(seconds), *target]
         try:
             if elevated:
                 helper = self.binary.with_name("SkyTuneCapture.exe")
@@ -146,15 +155,15 @@ class PresentMon:
                 child = (ElevatedRecorder(helper, folder, edition, seconds) if edition else
                          ElevatedRecorder(helper, folder, None, seconds, process=process, process_id=process_id))
             else:
-                with (folder / "frames.csv").open("wb") as output, (folder / "capture.log").open("wb") as errors:
-                    child = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=output, stderr=errors,
+                with (folder / "capture.log").open("wb") as errors:
+                    child = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=errors, stderr=errors,
                                              cwd=self.binary.parent, creationflags=subprocess.CREATE_NO_WINDOW)
         except (OSError, ValueError):
             temporary.cleanup()
             raise
         self.result = None
         self.job = {"child": child, "temporary": temporary, "folder": folder, "started": time.monotonic(),
-                    "process": process, "session": session, "seconds": seconds, "token": token,
+                    "process": process, "seconds": seconds, "token": token,
                     "source": source, "settings": settings}
         self.job["elevated"] = elevated
         self.job['process_id'] = process_id
@@ -172,7 +181,7 @@ class PresentMon:
         if code is None:
             if elapsed > job["seconds"] + DELAY + 15:
                 self.cancel()
-                raise ValueError("PresentMon did not finish. Try recording again.")
+                raise ValueError("SkyTune Capture did not finish. Try recording again.")
             return {"state": "recording", "elapsed": elapsed, "duration": job["seconds"], "delay": DELAY}
         self.job = None
         try:
@@ -184,11 +193,13 @@ class PresentMon:
                 raw = stream.read(8192)
             encoding = "utf-16" if raw.startswith(UTF16_BOMS) else "utf-8-sig"
             diagnostic = raw.decode(encoding, errors="replace").casefold()
-            if "access is denied" in diagnostic or "access denied" in diagnostic or "0x80070005" in diagnostic:
+            if code == 5 or "access is denied" in diagnostic or "access denied" in diagnostic or "0x80070005" in diagnostic:
                 self.permission_needed = True
                 return {"state": "permission_required", "installed": True}
+            if code == 2:
+                return {"state": "idle", "installed": self.binary.is_file()}
             if code != 0:
-                raise ValueError("PresentMon could not finish the recording. Check that the selected game is running and try again.")
+                raise ValueError("SkyTune Capture could not finish the recording. Check that the selected game is running and try again.")
             metrics = frame_summary(job["folder"] / "frames.csv", job["process"], job["seconds"], job.get('process_id'))
             self.result = {key: job[key] for key in ("token", "source", "settings")}
             self.result["metrics"] = metrics
@@ -224,10 +235,8 @@ class PresentMon:
         try:
             if child.poll() is None:
                 try:
-                    subprocess.run([str(self.binary), "--session_name", job["session"], "--terminate_existing_session"],
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                   timeout=3, creationflags=subprocess.CREATE_NO_WINDOW)
-                    child.wait(timeout=2)
+                    (job["folder"] / "cancel").touch()
+                    child.wait(timeout=3)
                 except (OSError, subprocess.TimeoutExpired):
                     child.kill()
                     child.wait(timeout=3)
