@@ -10,6 +10,10 @@ Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.co
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
 
+## v4.1.1
+
+SkyTune 4.1.1 has a new look: cyan highlights on a deeper navy background, with a wider sidebar and matching tabs, borders and graphs on every page.
+
 ## v4.1.0
 
 SkyTune 4.1 restores the original navy and teal design, groups the sidebar by task and adds page and game search. Performance now gives a plain-language result after each comparison, a graph of saved tests and a target FPS for each game. SkyTune also restarts once in a safe graphics mode if Windows keeps stopping its graphics process. See [CHANGELOG.md](CHANGELOG.md) for the full list.
@@ -33,7 +37,7 @@ A five-step app tour, tabbed game workspace, detailed cache previews and clearer
 
 Steam-linked entries launch through Steam. Other entries launch the chosen executable; games that need launcher authentication should be opened from their usual launcher. Discovery never executes install scripts or manifest launch commands. Adding the same EXE again keeps the existing notes and tests; linking it to Steam updates its launcher association.
 
-![SkyTune 4.1 Performance page with sample test data](screenshots/v4.1-performance.png)
+![SkyTune 4.1.1 Performance page with sample test data](screenshots/v4.1.1-performance.png)
 
 Screenshot uses controlled test data. Actual game measurements depend on the rendering path and driver.
 

@@ -1,5 +1,10 @@
 # Changelog — SkyTune
 
+## v4.1.1 — 2026-12-27
+
+- New look: cyan highlights on a deeper navy background, with a wider sidebar, on every page. Tabs, borders, selected cards and graphs now match. The green "That change helped" result and the Christmas look are unchanged.
+- Cyan is the default highlight colour. A custom highlight colour is kept, and now also applies to the Game Library tabs.
+
 ## v4.1.0 — 2026-12-27
 
 - Fixed SkyTune closing a few seconds after launch with "GPU process isn't usable" when Windows repeatedly stops its graphics process. SkyTune now restarts once with software rendering instead. It never restarts while saving settings, and the next normal launch uses hardware graphics again.
