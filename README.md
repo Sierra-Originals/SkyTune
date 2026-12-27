@@ -10,6 +10,10 @@ Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.co
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
 
+## v4.1.0
+
+SkyTune 4.1 restores the original navy and teal design, groups the sidebar by task and adds page and game search. Performance now gives a plain-language result after each comparison, a graph of saved tests and a target FPS for each game. SkyTune also restarts once in a safe graphics mode if Windows keeps stopping its graphics process. See [CHANGELOG.md](CHANGELOG.md) for the full list.
+
 ## v4.0.0
 
 SkyTune v4 adds a **Performance Dashboard**, a **Guided Tuning Wizard**, **Readiness 2.0** with Check all games and saved readiness, **Game Library 2.0** filters, sorting and badges, **profile share codes**, a **What's new** dialog, compact mode and a custom accent colour. See [CHANGELOG.md](CHANGELOG.md) for the full list.

@@ -1945,7 +1945,7 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Refresh simulator status', desc: 'Re-scan MSFS installations & running state', run: () => perform(scan, 'Checking simulator status…') },
   { title: 'Open SkyTune data folder', desc: 'Open %APPDATA%\\SkyTune in Explorer', run: () => perform(() => api.openDataFolder()) },
   { title: 'Sierra Originals · YouTube (@Sierra-Originals)', desc: 'Open Sierra Originals on YouTube', run: () => perform(() => api.openCreatorChannel('youtube')) },
-  { title: 'What\'s new in SkyTune v4', desc: 'See the v4 highlights', run: () => openWhatsNew() },
+  { title: 'What\'s new in SkyTune 4.1', desc: 'See the 4.1 highlights', run: () => openWhatsNew() },
 ];
 let quickJumpActive = 0;
 
