@@ -12,7 +12,7 @@ Your library, settings notes, benchmarks and recovery records stay in AppData. S
 
 ## v4.0.0
 
-SkyTune v4 adds a **Performance Dashboard**, a **Guided Tuning Wizard**, **Readiness 2.0** with Check all games and saved readiness, **Game Library 2.0** filters, sorting and badges, **profile share codes**, a **What's new** dialog, compact mode, a custom accent colour and the SkyTune v4 brand trailer inside the app. See [CHANGELOG.md](CHANGELOG.md) for the full list.
+SkyTune v4 adds a **Performance Dashboard**, a **Guided Tuning Wizard**, **Readiness 2.0** with Check all games and saved readiness, **Game Library 2.0** filters, sorting and badges, **profile share codes**, a **What's new** dialog, compact mode and a custom accent colour. See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
 ## v3.4.0
 

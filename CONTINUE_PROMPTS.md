@@ -19,7 +19,7 @@ environment, what already exists, the exact build commands and the gotchas.
 
 Rules that must not be broken:
 - Never touch game/simulator files for a theme or UI change.
-- source/assets/app.png must stay exactly 256 px (tests/test_v132.py::AppIcon.test_png_logo).
+- Keep SkyTune's own wing logo, sidebar and navy/teal look. Do not copy another app's design or wording.
 - source/tests/run_release_checks.py is the source of truth for tests (currently 174 tests,
   2 skipped, OK). Ignore the 19 pre-existing failures under full unittest discover.
 - Writes to user files always go through a preview/review token, then a recovery record, then save.
@@ -155,6 +155,4 @@ Brand + video
 - `.../skytune-intro/index.html`, `.../skytune-intro/compositions/hook.html`,
   `.../skytune-intro/compositions/endcard.html`, `.../skytune-intro/assets/music.wav`,
   `.../skytune-intro/tools/make_music.py`, `.../skytune-intro/out/skytune-intro.mp4`
-- Logo generator: `C:/Users/viper/AppData/Local/Temp/iconwork7/make11.py`
-  (copies: `.../SkyTune/source/assets/app.png` 256 px, `app.ico`, `app_512.png`,
-   `.../SkyTune/source/desktop/app.png` 1024 px)
+- Logo: the v3.4.0 wing artwork in `.../SkyTune/source/assets/app.png`, `app.ico` and `.../SkyTune/source/desktop/app.png`

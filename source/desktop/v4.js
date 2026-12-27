@@ -1,6 +1,6 @@
 'use strict';
 
-// SkyTune v4: Performance Dashboard, Guided Tuning Wizard, trailer and polish.
+// SkyTune v4: Performance Dashboard, Guided Tuning Wizard, what's new and display options.
 const v4Desk = {tests: [], workflow: null, bottleneck: null};
 
 function v4Game() {
@@ -48,15 +48,13 @@ function openGameTests(intent = 'baseline') {
     selectGamePane('tests', false);
     if (intent === 'compare') {
       if (gameDesk.tests.length >= 2) {
-        el('game-before').value = gameDesk.tests[1].id;
+        el('game-before').value = previousTest(gameDesk.tests).id;
         el('game-after').value = gameDesk.tests[0].id;
         await compareGameTests();
         el('game-comparison').scrollIntoView({block: 'nearest'});
       } else message('Save two tests for this game to compare them.');
       return;
     }
-    el('game-test-name').value = '';
-    el('game-test-name').placeholder = intent === 'after' ? 'e.g. After — DLSS Quality' : 'e.g. Baseline — High preset';
     el('game-record-status').textContent = intent === 'after'
       ? 'Record the same scene after one change. Keep the scene, route and conditions the same.'
       : 'Record a repeatable baseline scene. Keep the game in focus.';
@@ -108,7 +106,7 @@ async function showPerformance() {
   el('perf-tests-note').textContent = v4Desk.tests.length
     ? `${v4Desk.tests.length} saved test${v4Desk.tests.length === 1 ? '' : 's'} · latest first`
     : 'No saved tests yet.';
-  el('perf-tests').replaceChildren(...v4Desk.tests.slice(0, 6).map((test, index) => {
+  el('perf-tests').replaceChildren(...v4Desk.tests.slice(0, 12).map((test, index) => {
     const card = gameNode('article', '', 'perf-test-card');
     const head = gameNode('div', '', 'perf-test-head');
     head.append(gameNode('strong', test.name), gameNode('small', new Date(test.created).toLocaleString()));
@@ -116,9 +114,10 @@ async function showPerformance() {
     row.append(gameNode('span', `${test.metrics.present_fps} FPS`), gameNode('span', `${test.metrics.low_1_fps} 1% low`), gameNode('span', `${test.metrics.p99_ms} ms p99`));
     card.append(head, row);
     if (test.scene) card.append(gameNode('p', test.scene, 'flight-note'));
-    if (index === 0 && v4Desk.tests[1]) {
-      const delta = Number(test.metrics.present_fps) - Number(v4Desk.tests[1].metrics.present_fps);
-      card.append(gameNode('p', `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} FPS vs previous test`, 'perf-delta' + (delta >= 0 ? ' up' : ' down')));
+    const earlier = index === 0 ? previousTest(v4Desk.tests) : null;
+    if (earlier && testVerdict(earlier, test)?.state !== 'unfair') {
+      const delta = Number(test.metrics.present_fps) - Number(earlier.metrics.present_fps);
+      card.append(gameNode('p', `${delta >= 0 ? '+' : ''}${delta.toFixed(1)} FPS vs ${earlier.name}`, 'perf-delta' + (delta >= 0 ? ' up' : ' down')));
     }
     return card;
   }));
@@ -142,12 +141,12 @@ async function showPerformance() {
   const panel = el('perf-bottleneck-panel');
   if (latest) {
     try {
-      const result = await api.findGameBottleneck(game.id, latest.id, 60, 'unknown');
+      const result = await api.findGameBottleneck(game.id, latest.id, targetFor(game.id), 'unknown');
       v4Desk.bottleneck = result;
       panel.hidden = false;
       el('perf-bottleneck-copy').textContent = `${result.title} · ${result.explanation}`;
       el('perf-bottleneck-metrics').replaceChildren(...[
-        ['CPU busy', result.timing?.cpu_busy_ms, 'ms · median'], ['GPU busy', result.timing?.gpu_busy_ms, 'ms · median'], ['Frame budget', result.budget_ms, 'ms · 60 FPS target'],
+        ['CPU busy', result.timing?.cpu_busy_ms, 'ms · median'], ['GPU busy', result.timing?.gpu_busy_ms, 'ms · median'], ['Frame budget', result.budget_ms, `ms · ${targetFor(game.id)} FPS target`],
       ].map(([label, value, suffix]) => {
         const row = gameNode('div', '');
         row.append(gameNode('span', label), gameNode('strong', value == null ? 'Unavailable' : value.toFixed(2)), gameNode('small', suffix));
@@ -183,7 +182,7 @@ function renderWizard() {
   el('wizard-secondary').hidden = false;
   el('wizard-secondary').textContent = 'Open game tests';
   el('wizard-secondary').onclick = () => openGameTests('baseline');
-  el('wizard-compare').hidden = v4Desk.tests.length < 2;
+  el('wizard-compare').hidden = v4Desk.tests.length < 2 || workflow.index > 1; // the main button already compares
   el('wizard-compare').onclick = () => renderWizardComparison(true);
   el('wizard-tests-note').textContent = v4Desk.tests.length ? `${v4Desk.tests.length} saved test${v4Desk.tests.length === 1 ? '' : 's'} · latest first` : 'No saved tests yet.';
   el('wizard-tests').replaceChildren(...v4Desk.tests.slice(0, 4).map(test => {
@@ -201,7 +200,7 @@ async function renderWizardComparison(force = false) {
   const game = v4Game();
   if (!game || v4Desk.tests.length < 2) { panel.hidden = true; return; }
   if (!force && v4Desk.workflow?.index !== 3) { panel.hidden = true; return; }
-  const first = v4Desk.tests[1], second = v4Desk.tests[0];
+  const first = previousTest(v4Desk.tests), second = v4Desk.tests[0];
   try {
     const result = await api.compareGameBenchmarks(game.id, first.id, second.id);
     panel.hidden = false;
@@ -249,19 +248,6 @@ async function showWizard() {
   await renderWizardComparison();
 }
 
-function openTrailer() {
-  const dialog = el('trailer-dialog');
-  if (!dialog) return;
-  const video = el('trailer-video');
-  if (video) { try { video.currentTime = 0; } catch { /* metadata not loaded yet */ } }
-  if (!dialog.open) dialog.showModal();
-  if (video) video.play().catch(() => {});
-}
-function closeTrailer() {
-  const dialog = el('trailer-dialog'), video = el('trailer-video');
-  if (video) video.pause();
-  if (dialog?.open) dialog.close();
-}
 function openWhatsNew() {
   const dialog = el('whats-new-dialog');
   if (dialog && !dialog.open) dialog.showModal();
@@ -314,7 +300,6 @@ el('wizard-open-games').onclick = () => navigate('games');
 el('wizard-open-profiles').onclick = () => navigate('gameprofiles');
 el('wizard-refresh').onclick = () => perform(showWizard, 'Refreshing the wizard…');
 el('wizard-check').onclick = () => perform(async () => { await checkGameReadiness(); renderWizardReadiness(); }, 'Checking this game…');
-el('wizard-game').onchange = () => { gameDesk.selected = el('wizard-game').value; perform(showWizard); };
 el('wizard-save-profile').onclick = () => perform(async () => {
   const game = v4Game();
   if (!game) throw new Error('Choose a game first.');
@@ -331,23 +316,16 @@ el('wizard-save-profile').onclick = () => perform(async () => {
     driver, ingame,
   });
   message(`Saved “${saved.name}” as a game tuning profile.`);
-  toast('Profile saved', `${saved.name} is ready in Game Tuning Profiles.`);
 }, 'Saving the game tuning profile…');
 
-el('trailer-close').onclick = closeTrailer;
-el('trailer-dialog').addEventListener('close', () => el('trailer-video')?.pause());
-el('trailer-youtube').onclick = () => perform(() => api.openCreatorChannel('youtube'));
-el('home-trailer').onclick = openTrailer;
-el('settings-trailer').onclick = openTrailer;
 el('whats-new-close').onclick = closeWhatsNew;
 el('whats-new-ok').onclick = () => { closeWhatsNew(); navigate('performance'); };
-el('whats-new-trailer').onclick = () => { closeWhatsNew(); openTrailer(); };
 el('settings-whats-new').onclick = openWhatsNew;
 
 el('compact-mode').onchange = event => {
   try { localStorage.setItem('skytune-density', event.target.checked ? 'compact' : 'comfortable'); } catch { /* keep session */ }
   applyDensity();
-  toast('Layout changed', event.target.checked ? 'Compact mode is on.' : 'Comfortable spacing is back.');
+  message(event.target.checked ? 'Tighter spacing is on.' : 'Standard spacing is on.');
 };
 el('accent-color').oninput = event => {
   try { localStorage.setItem('skytune-accent', event.target.value); } catch { /* keep session */ }
@@ -356,11 +334,11 @@ el('accent-color').oninput = event => {
 el('accent-reset').onclick = () => {
   try { localStorage.removeItem('skytune-accent'); } catch { /* keep session */ }
   applyAccent();
-  toast('Accent reset', 'SkyTune is using its theme accent again.');
+  message('SkyTune teal is back.');
 };
 el('auto-update-check').onchange = event => {
   try { localStorage.setItem('skytune-auto-update', event.target.checked ? 'on' : 'off'); } catch { /* keep session */ }
-  toast('Update checks', event.target.checked ? 'SkyTune will check for updates on launch.' : 'SkyTune will only check when you ask.');
+  message(event.target.checked ? 'SkyTune will check for a new version at startup.' : 'SkyTune will only check for updates when you ask.');
 };
 
 applyDensity();

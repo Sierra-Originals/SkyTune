@@ -1,5 +1,17 @@
 # Changelog — SkyTune
 
+## Unreleased
+
+- Restored SkyTune's 3.4 design: the wing logo, the original sidebar and the navy and teal look, on every page. Performance, Guided Tuning Wizard, readiness checks, library filters and sorting, badges, profile share codes, What's new and the Christmas look all remain.
+- Moved the opening page, highlight colour, tighter spacing, animations and update-check choices into one Display and startup panel in Settings.
+- Grouped the sidebar by what you want to do: Your games, Tune MSFS, Plan & test flights, and Fix & restore. Groups open and close and remember your choice; Tools & Help and Settings are always visible.
+- Added a plain-language result after each comparison: the change helped, made it slower, had a mixed result or made no clear difference. Differences under 3% count as normal variation, and tests with different scenes or lengths are not judged.
+- Added Results over time, a target FPS for each game and a game picker to Performance.
+- Repeat tests are easier: SkyTune suggests a name, keeps the last scene and length, and compares with the last matching test when you save.
+- Added optional sounds when a recording starts and finishes, a Favourite button in the game header, and games in Quick jump.
+- MSFS pages now say when a simulator is needed and offer the way to choose one.
+- Removed the Graphite, Plum, Pearl, AirborneGeek and Sierra themes, the game cover art, and the in-app trailer, which showed the previous design.
+
 ## v4.0.0 — 2026-12-26
 
 SkyTune v4 is the performance desk release: one place to find a game, measure it, change one thing, compare the result and keep a way back.
@@ -41,7 +53,7 @@ SkyTune v4 is the performance desk release: one place to find a game, measure it
 
 - SkyTune 3.5.0: the ST tile mark, two-tone wordmark, keyboard shortcuts panel, per-game workflow card, Christmas look and in-app updates (install, progress, restart).
 
-- Redrew the SkyTune logo after OptiShade's 'OS' mark: an 'ST' monogram of two wide, slightly slanted octagonal letters filling a dark rounded tile, in SkyTune's own palette — an ice-to-teal gradient with a soft teal glow on a deep navy tile. Exported at every Windows icon size (16-256) plus a 1024 px app mark, and the wordmark uses the teal "Tune".
+- Redrew the SkyTune logo as an 'ST' monogram and exported it at every Windows icon size. SkyTune has since returned to its wing logo.
 - Swapped the window and taskbar icon, the setup wizard's icon and the updater dialog over to the new S/T mark; the updater now opens a dialog that shows the mark, the wordmark and the three install steps.
 - Added a two-tone wordmark lockup: the S/T mark beside "Sky" in ice white and "Tune" in teal, in the sidebar, the welcome guide and the product tour.
 - Added a keyboard shortcuts panel (Ctrl + /) with Ctrl + K quick jump, Ctrl + Shift + G, O and T page jumps.

@@ -1,6 +1,6 @@
 # SkyTune v4 — product plan
 
-SkyTune v4 is the "flight sim performance desk" release: one place to find a game, measure it, change one thing, compare the result, and keep a way back. It keeps the OptiShade-style rail + side panel + main layout and the Sierra Originals brand, and turns the existing tools into a guided, trustworthy workflow.
+SkyTune v4 is the "flight sim performance desk" release: one place to find a game, measure it, change one thing, compare the result, and keep a way back. It keeps SkyTune's own sidebar layout, wing logo and the Sierra Originals brand, and turns the existing tools into a guided, trustworthy workflow.
 
 ## Principles
 
@@ -13,13 +13,13 @@ SkyTune v4 is the "flight sim performance desk" release: one place to find a gam
 
 ## What is already in 3.6
 
-- OptiShade-style icon rail, section side panel and main content area.
+- SkyTune's sidebar, page header and main content area.
 - Home dashboard with greeting, simulator checks, hardware panel, recent changes and in-game bar.
 - Game Library with cover art, readiness status, game hero, tabs and "What SkyTune does in this game".
 - SkyTune Capture, Bottleneck Finder, NVIDIA driver profiles, game tuning profiles, backups and recovery.
 - MSFS tools: Simulators, Pre-flight, Optimiser, Graphics Profiles, Creator Setups, Flight Tests, Session Journal, AI Advisor, AI Cleaner, Update Cleaner, MSFS NVIDIA, Backup History, Tools & Help, Advanced Tuning.
 - In-game capture menu with Insert and Ctrl+Shift+O.
-- Themes: Graphite, Plum, Pearl, AirborneGeek and Sierra (teal/blue brand theme); Christmas look; subtle motion; start page.
+- Navy and teal SkyTune look; Christmas look; animation toggle; opening page.
 - App update checker and support report.
 
 ## v4 feature set
@@ -27,7 +27,7 @@ SkyTune v4 is the "flight sim performance desk" release: one place to find a gam
 ### P0 — the core v4 story
 
 1. **Performance Dashboard**
-   - New `Performance` page in the rail.
+   - New `Performance` page in the sidebar.
    - Live FPS, 1% low, frame time and a rolling frame-time graph for the selected game or simulator.
    - One-click "Record baseline" and "Record after" buttons that reuse SkyTune Capture.
    - Recent tests, bottleneck summary and a "what changed" card.
@@ -50,7 +50,7 @@ SkyTune v4 is the "flight sim performance desk" release: one place to find a gam
 
 4. **Game Library 2.0**
    - Cover art, store/DirectX badges and feature chips on each game row.
-   - Filter pills: All, Ready, Needs you, Favourites.
+   - Filter menu: All games, Ready to test, Needs attention, Favourites.
    - Search and sort (recent, name, readiness).
    - "Set up" action that opens the game's Overview with the next step highlighted.
    - Implementation: extend `games.js` and the Games page; keep the side panel list as the quick switcher.
