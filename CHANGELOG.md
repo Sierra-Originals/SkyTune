@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed SkyTune closing a few seconds after launch with "GPU process isn't usable" when Windows repeatedly stops its graphics process. SkyTune now restarts once with software rendering instead. It never restarts while saving settings, and the next normal launch uses hardware graphics again.
 - Restored SkyTune's 3.4 design: the wing logo, the original sidebar and the navy and teal look, on every page. Performance, Guided Tuning Wizard, readiness checks, library filters and sorting, badges, profile share codes, What's new and the Christmas look all remain.
 - Moved the opening page, highlight colour, tighter spacing, animations and update-check choices into one Display and startup panel in Settings.
 - Page titles now match the sidebar, with one shared header for every page, and Settings uses two columns with switches.

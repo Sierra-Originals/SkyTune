@@ -5,6 +5,7 @@ const { writeFile } = require('node:fs/promises');
 const { createInterface } = require('node:readline');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { installGpuRecovery } = require('./gpu-recovery.cjs');
 
 const index = path.join(__dirname, 'index.html');
 const rendererURL = pathToFileURL(index).href;
@@ -598,6 +599,8 @@ if (process.platform === 'win32') {
   mkdirSync(data, { recursive: true });
   app.setPath('userData', data);
 }
+
+installGpuRecovery(app, { isWriting: () => writing });
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
