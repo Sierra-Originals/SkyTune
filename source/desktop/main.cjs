@@ -305,6 +305,16 @@ const commands = {
   hardware: (refresh) => request('check_hardware', { refresh: refresh === true }),
   dashboard: file => request('dashboard', { path: file ? requirePath(file) : null }),
   toolHealth: file => request('tool_health', { path: file ? requirePath(file) : null }),
+  crashCheck: days => request('crash_check', { days }),
+  async exportCrashReport(days) {
+    const report = await request('crash_report', { days });
+    const {canceled, filePath} = await dialog.showSaveDialog(window, {
+      title: 'Save crash report', defaultPath: 'SkyTune-crash-report.txt', filters: [{name: 'Text report', extensions: ['txt']}],
+    });
+    if (canceled) return {cancelled: true};
+    await writeFile(filePath, report, 'utf8');
+    return {saved: true};
+  },
   preferences: () => request('preferences'),
   savePreferences(changes) {
     if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new Error('Choose preferences from Settings.');

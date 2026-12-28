@@ -27,6 +27,7 @@ from trimline_display import MANUAL_PATHS, VR_ALIASES, describe as describe_disp
 from trimline_advanced import describe as describe_advanced, plan as plan_advanced
 import trimline_ai_settings
 from trimline_app_updates import AppUpdates
+from trimline_crashes import crash_check, crash_report
 from trimline_drafts import SettingsDrafts, draft_key, clean_values
 from trimline_games import (GameLibrary, clean_text as game_text, running as game_running, game_process_id,
                             performance_insights, readiness_checks, workflow)
@@ -444,6 +445,12 @@ class TrimlineEngine:
                      "Driver profile controls need an NVIDIA GPU. Game benchmarks work with other GPU vendors too.",
                      "page": "games", "action": "Open Game Library"})
         return {"items": rows}
+
+    def crash_check(self, days=30):
+        return crash_check(days)
+
+    def crash_report(self, days=30):
+        return crash_report(crash_check(days))
 
     def support_report(self, path=None):
         edition = self.inspect(path)["edition"] if path else "unknown"
@@ -1183,7 +1190,7 @@ def serve():
              "profiles", "profile_save", "profile_import", "profile_export", "profile_preview", "profile_delete",
              "flight_tests", "flight_save", "flight_compare", "flight_preview", "flight_delete",
              "cache_scan", "cache_suggest", "clear", "update_scan", "update_apply", "community_preview", "community_restore",
-             "nvidia_scan", "nvidia_preview", "nvidia_apply", "preferences", "save_preferences", "dashboard", "tool_health", "support_report", "select_settings",
+             "nvidia_scan", "nvidia_preview", "nvidia_apply", "preferences", "save_preferences", "dashboard", "tool_health", "crash_check", "crash_report", "support_report", "select_settings",
              "flight_report", "trial_status", "trial_start", "trial_finish", "trial_end",
              "capture_start", "capture_status", "capture_cancel", "flight_details", "flight_single_report",
              "simulator_library", "library_add", "library_update", "library_remove", "simulator_folder",

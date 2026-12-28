@@ -1,5 +1,11 @@
 # Changelog — SkyTune
 
+## Unreleased
+
+- New Crash Check page under Fix & restore. It reads the crash records Windows and MSFS 2020/2024 already keep, suggests a likely, possible or unclear cause with the evidence, and lists what to try first. It also shows graphics driver, low memory and restart records from the same period. It is read-only, stays on this PC, and can save a text report without file paths or user names.
+- New text and button size setting: standard, 110%, 125% or 150%. Ctrl with plus, minus or 0 also changes it.
+- New high contrast setting. It follows Windows' contrast preference until you choose.
+
 ## v4.1.2 — 2026-12-28
 
 - Fixed in-app updates. The update check now asks GitHub first and falls back to Flightsim.to, and downloads run in the background with a progress bar. SkyTune checks the installer's size and SHA-256 before it runs. Versions 4.1.1 and older need this one update to be downloaded by hand.

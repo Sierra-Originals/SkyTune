@@ -14,6 +14,7 @@
   <script src="games.js" defer></script>
   <script src="experience.js" defer></script>
   <script src="gameprofiles.js" defer></script>
+  <script src="crashcheck.js" defer></script>
   <script src="v4.js" defer></script>
   <script src="desk.js" defer></script>
 </head>
@@ -48,6 +49,7 @@
       <button type="button" class="nav-group" aria-expanded="false" aria-controls="nav-fix">Fix &amp; restore</button>
       <div class="nav-items" id="nav-fix" hidden>
         <button class="nav" id="advisor-nav"><span aria-hidden="true">◎</span> AI Advisor</button>
+        <button class="nav" id="crashes-nav"><span aria-hidden="true">△</span> Crash Check</button>
         <button class="nav" id="cleaner-nav"><span aria-hidden="true">✦</span> AI Cleaner</button>
         <button class="nav" id="updates-nav"><span aria-hidden="true">⟳</span> Update Cleaner</button>
         <button class="nav" id="backups-nav"><span aria-hidden="true">↶</span> Backup History</button>
@@ -168,6 +170,17 @@
           <div class="panel-heading"><div><span class="eyebrow">COMPARE</span><h2 id="wizard-compare-title">Latest comparison</h2><p id="wizard-compare-note"></p></div></div>
           <div id="wizard-comparison" class="game-comparison"></div>
         </section>
+      </section>
+      <section id="crashes" aria-labelledby="crashes-title" hidden>
+        <div class="intro runway"><h1 id="crashes-title">Crash Check</h1><p>See what Windows and MSFS recorded when the sim crashed, and what to try next.</p></div>
+        <section class="panel review" aria-labelledby="crash-check-title">
+          <div class="panel-heading crash-heading"><div><h2 id="crash-check-title">What went wrong?</h2><p id="crash-checked" role="status">Reading Windows and MSFS crash records…</p></div><div class="button-row"><label for="crash-days" class="sr-only">How far back to look</label><select id="crash-days" data-task><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select><button id="crash-refresh" class="button" data-task>Check again</button></div></div>
+          <article id="crash-result" class="help-guide" hidden><span id="crash-state" class="tool-state"></span><h3 id="crash-headline"></h3><p id="crash-detail"></p><div id="crash-next"></div></article>
+          <p id="crash-notes" class="flight-note" hidden></p>
+          <footer class="panel-footer"><p>Covers MSFS 2020 and 2024. Crash Check only reads records on this PC and sends nothing.</p><button id="crash-export" class="button" data-task>Save crash report</button></footer>
+        </section>
+        <section class="panel" aria-labelledby="crash-list-title"><h2 id="crash-list-title">MSFS crashes</h2><p id="crash-count" class="flight-note"></p><ol id="crash-list" class="journal-list" hidden></ol></section>
+        <section class="panel" aria-labelledby="crash-pc-title"><h2 id="crash-pc-title">Other Windows warnings</h2><p class="flight-note">Driver, memory and restart records from the same period. They can happen without MSFS running.</p><p id="crash-pc-empty" class="empty" hidden>Windows recorded none in this period.</p><ul id="crash-pc" class="crash-pc"></ul></section>
       </section>
       <section id="tools" aria-labelledby="tools-title" hidden>
         <div class="intro runway"><h1 id="tools-title">Tools &amp; Help</h1><p>See what’s installed, finish optional setup and work through common problems.</p></div>
@@ -489,6 +502,8 @@
           <div class="preferences-form">
             <label>Opening page<select id="start-page"><option value="games">Game Library</option><option value="performance">Performance</option><option value="wizard">Guided Tuning Wizard</option><option value="home">MSFS Overview</option><option value="flights">Flight Tests</option><option value="settings">Settings</option></select></label>
             <label>Highlight colour<span class="accent-row"><input type="color" id="accent-color" value="#5ed4ea"><button id="accent-reset" class="text-button" type="button" data-task>Use SkyTune cyan</button></span></label>
+            <label>Text and button size<select id="text-size"><option value="100">Standard</option><option value="110">Large (110%)</option><option value="125">Larger (125%)</option><option value="150">Largest (150%)</option></select><small>You can also press Ctrl and +, − or 0.</small></label>
+            <label class="checkbox-label"><input id="high-contrast" type="checkbox"> High contrast: brighter text and clearer edges</label>
             <label class="checkbox-label"><input id="compact-mode" type="checkbox"> Use tighter spacing</label>
             <label class="checkbox-label"><input id="subtle-motion" type="checkbox" checked> Show animations</label>
             <label class="checkbox-label"><input id="record-sounds" type="checkbox" checked> Play a sound when a recording starts and finishes</label>

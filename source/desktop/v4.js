@@ -265,6 +265,31 @@ function applyDensity() {
   const toggle = el('compact-mode');
   if (toggle) toggle.checked = compact;
 }
+const TEXT_SIZES = [100, 110, 125, 150];
+function textSize() {
+  let size = 100;
+  try { size = Number(localStorage.getItem('skytune-text-size')); } catch { /* keep standard */ }
+  return TEXT_SIZES.includes(size) ? size : 100;
+}
+function saveTextSize(size) {
+  try { localStorage.setItem('skytune-text-size', String(size)); } catch { /* keep session */ }
+  api.setTextSize(size);
+  el('text-size').value = String(size);
+  message(size === 100 ? 'Text is standard size.' : `Text is ${size}% of standard size.`);
+}
+function changeTextSize(step) {
+  const at = TEXT_SIZES.indexOf(textSize()) + step;
+  if (TEXT_SIZES[at]) saveTextSize(TEXT_SIZES[at]);
+}
+function applyContrast() {
+  let choice = '';
+  try { choice = localStorage.getItem('skytune-contrast') || ''; } catch { /* follow Windows */ }
+  // Until the person chooses, follow the Windows contrast setting.
+  const high = choice ? choice === 'high' : matchMedia('(prefers-contrast: more)').matches;
+  if (high) document.documentElement.dataset.contrast = 'high';
+  else delete document.documentElement.dataset.contrast;
+  el('high-contrast').checked = high;
+}
 function applyAccent() {
   let accent = '';
   try { accent = localStorage.getItem('skytune-accent') || ''; } catch { /* keep theme accent */ }
@@ -343,8 +368,33 @@ el('auto-update-check').onchange = event => {
   message(event.target.checked ? 'SkyTune will check for a new version at startup.' : 'SkyTune will only check for updates when you ask.');
 };
 
+el('text-size').onchange = event => saveTextSize(Number(event.target.value));
+el('high-contrast').onchange = event => {
+  try { localStorage.setItem('skytune-contrast', event.target.checked ? 'high' : 'standard'); } catch { /* keep session */ }
+  applyContrast();
+  message(event.target.checked ? 'High contrast is on.' : 'High contrast is off.');
+};
+matchMedia('(prefers-contrast: more)').onchange = applyContrast;
+// The narrow sidebar shows icons only, so each one needs its name on hover.
+const narrowSidebar = matchMedia('(max-width: 640px)');
+function labelNarrowSidebar() {
+  document.querySelectorAll('.sidebar .nav').forEach(button => { button.title = narrowSidebar.matches ? button.textContent.trim() : ''; });
+}
+narrowSidebar.onchange = labelNarrowSidebar;
+labelNarrowSidebar();
+window.addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const step = ['+', '='].includes(event.key) ? 1 : ['-', '_'].includes(event.key) ? -1 : 0;
+  if (!step && event.key !== '0') return;
+  event.preventDefault();
+  if (step) changeTextSize(step); else saveTextSize(100);
+});
+
 applyDensity();
+applyContrast();
 applyAccent();
+api.setTextSize(textSize());
+el('text-size').value = String(textSize());
 
 async function v4Init() {
   try {

@@ -10,6 +10,7 @@ const navigationIcons = {
   flights: ['M3 3v18h18','m6 15 4-5 4 3 5-8'],
   journal: ['M4 3h14v18H4z','M8 7h6M8 11h6M8 15h4','M20 5v14'],
   advisor: ['M4 4h16v12h-9l-5 4v-4H4z','M8 8h8M8 12h5'],
+  crashes: ['M12 4 2.5 20h19z','M12 10v4M12 17h.01'],
   cleaner: ['m14 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z','M5 15v6M2 18h6'],
   updates: ['M20 8a8 8 0 0 0-14-3L3 8','M3 3v5h5','M4 16a8 8 0 0 0 14 3l3-3','M16 16h5v5'],
   nvidia: ['M6 6h12v12H6zM9 9h6v6H9z','M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'],
@@ -954,6 +955,12 @@ const HELP_GUIDES = [
       'Use the Advisor with your DevMode reading, or review a recommendation in the Optimiser. Select only the changes you want.',
       'Repeat the same flight with the same FPS measure and compare the saved samples. Recently cleared shader caches need time to rebuild.'],
     actions:[['Record a baseline','flights','capture-title'],['Open AI Advisor','advisor']]},
+  {id:'crash', label:'Crashes to desktop', title:'Find out what was recorded',
+    summary:'Windows and MSFS both keep records of a crash. Crash Check reads them and suggests what to try first.',
+    steps:['Open Crash Check and read the cause it suggests. “Unclear” means the records do not name one.',
+      'Change one thing at a time, then repeat the same flight.',
+      'Check again after your next flights to see whether the crash has stopped.'],
+    actions:[['Open Crash Check','crashes']]},
   {id:'blur', label:'Blur or cockpit ghosting', title:'Review image clarity one setting at a time',
     summary:'Native anti-aliasing, render scale and sharpening affect image clarity in different ways.',
     steps:['Read the saved PC or VR display settings. Check anti-aliasing and render scale before making a change.',
@@ -976,7 +983,7 @@ const HELP_GUIDES = [
 
 function openHelpDestination(page, target) {
   perform(async () => {
-    if (!state.selected) { showPage('library'); await showLibrary(); message('Choose a simulator to use this tool.'); return; }
+    if (!state.selected && page !== 'crashes') { showPage('library'); await showLibrary(); message('Choose a simulator to use this tool.'); return; }
     showPage(page); await refreshPageData();
     if (target === 'flight-capture-title') flightForm(true);
     if (target) el(target)?.scrollIntoView({block:'start'});
@@ -1035,7 +1042,7 @@ function showPage(page) {
   message('');
   const seasonStatus = document.getElementById('season-status');
   if (seasonStatus) seasonStatus.textContent = seasonStatusText();
-  for (const name of ['home', 'games', 'performance', 'wizard', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
+  for (const name of ['home', 'games', 'performance', 'wizard', 'gameprofiles', 'library', 'preflight', 'optimiser', 'creators', 'profiles', 'flights', 'journal', 'advisor', 'crashes', 'cleaner', 'updates', 'nvidia', 'backups', 'advanced', 'settings', 'tools']) {
     el(name).hidden = page !== name;
     el(`${name}-nav`).classList.toggle('current', page === name);
     if (page === name) el(`${name}-nav`).setAttribute('aria-current', 'page');
@@ -1072,6 +1079,7 @@ async function refreshPageData() {
   if (state.page === 'optimiser') await showDisplayControls();
   if (state.page === 'creators') { renderCreatorLibrary(); showCreator(); }
   if (state.page === 'journal') await showJournal();
+  if (state.page === 'crashes') await showCrashCheck();
   if (state.page === 'library') await showLibrary();
   if (state.page === 'preflight') await showPreflight();
   if (state.page === 'home') await showHome();
@@ -1486,6 +1494,7 @@ el('settings-nav').onclick = () => navigate('settings');
 el('profiles-nav').onclick = () => navigate('profiles');
 el('flights-nav').onclick = () => navigate('flights');
 el('advisor-nav').onclick = () => navigate('advisor');
+el('crashes-nav').onclick = () => navigate('crashes');
 el('cleaner-nav').onclick = () => navigate('cleaner');
 el('updates-nav').onclick = () => navigate('updates');
 el('nvidia-nav').onclick = () => navigate('nvidia');
@@ -1853,6 +1862,7 @@ const QUICK_JUMP_ITEMS = [
   { title: 'Flight Tests', desc: 'SkyTune Capture captures & comparisons', run: () => navigate('flights') },
   { title: 'Session Journal', desc: 'Searchable log of preparations & runs', run: () => navigate('journal') },
   { title: 'AI Advisor', desc: 'Diagnose stutters, blur & pop-in', run: () => navigate('advisor') },
+  { title: 'Crash Check', desc: 'Why MSFS crashed, from Windows and simulator records', run: () => navigate('crashes') },
   { title: 'AI Cleaner', desc: 'Inspect & clear shader/sim caches', run: () => navigate('cleaner') },
   { title: 'Update Cleaner', desc: 'Community folder isolation & update prep', run: () => navigate('updates') },
   { title: 'NVIDIA Control', desc: 'Driver frame caps & texture filtering', run: () => navigate('nvidia') },
@@ -1867,9 +1877,9 @@ const QUICK_JUMP_ITEMS = [
 let quickJumpActive = 0;
 // Everyday words people type, matched to the page that helps.
 const QUICK_JUMP_WORDS = {
-  'AI Advisor': 'stutter lag freeze crash slow fps blurry pop-in fix problem help diagnose', 'AI Cleaner': 'cache shader delete disk space storage',
+  'Crash Check': 'ctd crash to desktop closed itself froze freeze driver error event log', 'AI Advisor': 'stutter lag freeze crash slow fps blurry pop-in fix problem help diagnose', 'AI Cleaner': 'cache shader delete disk space storage',
   'Optimiser': 'dlss fsr frame generation graphics best settings recommend upscaling', 'Backup History': 'undo restore revert previous settings',
-  'Settings': 'christmas snow theme colour accent update ai key', 'NVIDIA Control': 'gpu driver vsync fps cap limit', 'Performance': 'fps graph benchmark results',
+  'Settings': 'christmas snow theme colour accent update ai key text size font bigger zoom high contrast accessibility', 'NVIDIA Control': 'gpu driver vsync fps cap limit', 'Performance': 'fps graph benchmark results',
   'Flight Tests': 'benchmark record capture compare fps', 'Advanced Tuning': 'lod terrain distance clouds shadows sliders', 'Update Cleaner': 'patch sim update community addons',
 };
 function findQuickJump(query) {
@@ -1954,6 +1964,7 @@ const SHORTCUTS = [
   ['Ctrl + Shift + G', 'Game Library', () => navigate('games')],
   ['Ctrl + Shift + O', 'MSFS Optimiser', () => navigate('optimiser')],
   ['Ctrl + Shift + T', 'Tools & Help', () => navigate('tools')],
+  ['Ctrl + plus / minus / 0', 'Larger, smaller or standard text', () => changeTextSize(1)],
   ['Esc', 'Close the open panel', null],
 ];
 function renderShortcuts() {
