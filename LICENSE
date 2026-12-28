@@ -2,4 +2,4 @@ Copyright (c) 2026 Sierra Originals. All rights reserved.
 
 The original SkyTune source is available to read and build for personal use. Redistribution or reuse in another product requires written permission from Sierra Originals. This is not an open-source licence.
 
-Third-party components retain their own licences and notices. In particular, Intel PresentMon is distributed unchanged under its MIT licence; see source/vendor/presentmon/LICENSE.txt. This notice does not restrict rights granted by third-party licences.
+Third-party components retain their own licences and notices. In particular, Intel PresentMon is distributed unchanged under its MIT licence; see source/vendor/presentmon/LICENSE.txt. Fuse.js by Kiro Risk is included under the Apache License 2.0; see source/desktop/vendor/fuse/LICENSE.txt. This notice does not restrict rights granted by third-party licences.

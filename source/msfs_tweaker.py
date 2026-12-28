@@ -29,7 +29,7 @@ urllib, base64, difflib, socket = _Lazy(_imp_urllib), _Lazy(_imp_base64), _Lazy(
 
 APP_NAME = "SkyTune for MSFS 2020/2024"
 SHORT_NAME = "SkyTune"
-VERSION = "4.1.1"
+VERSION = "4.1.2"
 # Build-time edition. The free program never imports skytune_pro. pro_main.py sets these before the window opens.
 EDITION = "free"
 PRO = None
@@ -2834,24 +2834,31 @@ def remove_api_key(env=None):
 # clicks "Optimise my sim"; fixes are only staged.
 PROBLEMS = {
     "stutter": ("Stutters", ("stutter", "stutters", "stuttering", "hitch", "hitches", "hitching", "freeze", "freezes",
-                             "freezing", "jerky", "choppy", "judder", "juddering", "spikes", "microstutter", "hiccup", "hiccups"),
+                             "freezing", "jerky", "choppy", "judder", "juddering", "juddery", "spikes", "microstutter", "hiccup", "hiccups",
+                             "stuttery", "pausing", "jitter", "jittery"),
                 ("lag spike", "frame time", "frametime", "micro stutter", "pauses")),
-    "low_fps": ("Low FPS", ("fps", "framerate", "slow", "laggy", "sluggish", "performance", "slideshow", "frames"),
-                ("frame rate", "low frames", "runs bad", "runs badly", "unplayable")),
+    "low_fps": ("Low FPS", ("fps", "framerate", "slow", "laggy", "sluggish", "performance", "slideshow", "frames",
+                            "lag", "lags", "lagging", "sluggishly"),
+                ("frame rate", "low frames", "runs bad", "runs badly", "unplayable", "runs like", "runs poorly", "runs terribly", "running badly",
+                 "running poorly", "runs terrible", "running like")),
     "blurry": ("Blurry", ("blurry", "blur", "blurred", "soft", "fuzzy", "smeary", "smudgy", "ghosting", "shimmer",
-                          "shimmering", "jaggies", "jagged", "aliasing", "unsharp", "unreadable", "pixelated"),
-               ("not sharp", "hard to read", "cockpit text")),
+                          "shimmering", "jaggies", "jagged", "aliasing", "unsharp", "unreadable", "pixelated",
+                          "mush", "mushy", "muddy", "blocky", "smear", "smearing", "grainy", "hazy"),
+               ("not sharp", "hard to read", "can't read", "cant read", "cockpit text", "leave trails", "leaves trails", "low res")),
     "popin": ("Pop-in", ("popin", "popping", "pops", "draw", "lod", "appearing", "loading"),
               ("pop in", "pop-in", "pop up", "draw distance", "appear late", "appears late", "trees appear",
-               "buildings appear", "load in", "loads in", "textures load")),
-    "crash": ("Crashes", ("crash", "crashes", "crashing", "crashed", "ctd", "closes", "hangs", "freezes", "dxgi"),
-              ("to desktop", "not responding", "black screen", "shuts down", "won't start", "wont start", "doesn't start")),
+               "buildings appear", "load in", "loads in", "textures load", "show up when", "shows up when", "show up late",
+               "only show up", "materialise", "materialize")),
+    "crash": ("Crashes", ("crash", "crashes", "crashing", "crashed", "ctd", "closes", "hangs", "hanging", "freezes", "dxgi", "quits"),
+              ("to desktop", "not responding", "black screen", "shuts down", "won't start", "wont start", "doesn't start",
+               "out of memory", "memory error", "out of video memory", "video memory error", "closes itself", "shuts itself")),
     "spawn": ("Slow after loading in", ("spawn", "spawning", "spawned", "respawn"),
               ("loading in", "loaded in", "loading into", "load into", "loaded into", "just loaded", "after loading",
                "after the loading screen", "when i load", "when it loads", "first minute", "first few minutes",
                "flight starts", "start of the flight", "start of a flight", "while loading", "during loading")),
     "after_update": ("After update", ("update", "updated", "patch", "patched", "su1", "su2", "su3", "su4"),
-                     ("sim update", "after the update", "since the update", "driver update", "new driver", "world update")),
+                     ("sim update", "after the update", "since the update", "driver update", "new driver", "world update", "new nvidia driver", "new amd driver",
+                      "latest driver", "updating my driver", "updated my driver")),
 }
 QUICK_PROBLEMS = [("Stutters", "stutter"), ("Low FPS", "low_fps"), ("Blurry", "blurry"), ("Pop-in", "popin"),
                   ("Crashes", "crash"), ("After update", "after_update")]
@@ -2895,7 +2902,8 @@ CTX_WORDS = {"where": {"airport": ("airport", "airports", "gate", "taxi", "taxii
 def _norm_text(t):
     return re.sub(r"[^a-z0-9+\-' ]+", " ", (t or "").lower().replace("’", "'"))
 
-_NO_FUZZ = {"caches", "cached", "shader", "shaders", "settle", "settled", "settles", "loaded", "loading", "spawns"}  # real words, not typos
+_NO_FUZZ = {"caches", "cached", "shader", "shaders", "settle", "settled", "settles", "loaded", "loading", "spawns",
+            "close", "closer", "place", "places", "spike", "sounds"}  # real words, not typos
 
 def _has(text, words, phrases=()):
     """Word match with difflib typo tolerance (words of 5+ letters), plus plain phrase matches."""
@@ -2909,14 +2917,37 @@ def _has(text, words, phrases=()):
         if tok in singles: return True
         if len(tok) >= 5 and tok not in _NO_FUZZ:
             long_ = [w for w in singles if len(w) >= 5]
-            if difflib.get_close_matches(tok, long_, n=1, cutoff=0.75): return True
+            # A typo almost never changes the first letter; "panning" is not "spawning" and "washed" is not "crashed".
+            if difflib.get_close_matches(tok, [w for w in long_ if w[0] == tok[0]], n=1, cutoff=0.75): return True
     return False
 
+_CLAUSE = re.compile(r"[.,;:!?\n]+|\b(?:but|however|although|though|except|until|then|just|only)\b", re.I)
+_SYMPTOM = r"(?:micro)?(?:stutter\w*|hitch\w*|judder\w*|freez\w*|crash\w*|ctds?|blur\w*|pop-?\s?in\w*|lag\w*)"
+_DENIED = re.compile(r"\b(?:no|not|never|without|zero|don'?t|doesn'?t|isn'?t|aren'?t|haven'?t|hasn'?t|didn'?t)\b"
+                     r"(?:\s+(?:get|getting|got|have|having|had|see|seeing|seen|any|a|an|more|much|really|actually|longer|been))*"
+                     r"\s+" + _SYMPTOM + r"(?:\s+(?:or|and)\s+" + _SYMPTOM + r")*", re.I)
+_PRAISE = re.compile(r"\b(?:fps|frames?|frame\s*rate|performance|sim|game|it|it's|everything|is|are|runs?|running|image|picture)\b"
+                     r"[^\n]{0,24}\b(?:fine|great|good|smooth|smoothly|solid|perfect|perfectly|okay|ok|stable|excellent)\b"
+                     r"|\b(?:solid|stable|steady|smooth|good|great|constant)\s+\d{2,3}\b", re.I)
+_UNHAPPY = re.compile(r"\b(?:not|never|isn'?t|aren'?t|doesn'?t|don'?t|won'?t|can'?t|want|would|how|need|less|barely|hardly|used to|was|were)\b", re.I)
+_BRIEF = re.compile(r"\bfor\s+(?:a|an|one|two|several|some|\d+)?\s*(?:few\s+|split\s+|half\s+a\s+)?(?:seconds?|secs?|moments?)\b|\bbriefly\b|\bevery\s+(?:few|couple)\b", re.I)
+
+def _complaints(text):
+    """Only the parts that describe a problem: "no crashes, solid 60 fps, but it stutters" -> "it stutters"."""
+    text = (text or "").replace("\u2019", "'")
+    parts = [part if re.search(r"\bhow (?:do|can|to)\b|\bwant\b", part, re.I) else _DENIED.sub(" ", part) for part in _CLAUSE.split(text)]
+    return " . ".join(part for part in parts if not _PRAISE.search(part) or _UNHAPPY.search(part))
+
 def detect_problems(text):
-    """Return problem ids found in free text, in PROBLEMS order (typos tolerated)."""
-    out = []
+    """Return problem ids found in free text, in PROBLEMS order (typos tolerated). Symptoms the user rules out
+    ("no stutters") or praises ("fps is fine") are left out."""
+    out = []; full = text; text = _complaints(text)
     for pid, (_, words, phrases) in PROBLEMS.items():
         if _has(text, words, phrases): out.append(pid)
+    if "crash" in out and _BRIEF.search(text) and not _has(text, ("crash", "crashes", "crashing", "crashed", "ctd", "closes", "quits"), PROBLEMS["crash"][2]):
+        out.remove("crash")                # "hangs for a second every few minutes" = a stutter, not a crash
+        if "stutter" not in out: out.insert(0, "stutter")
+    if "after_update" not in out and re.search(r"\b(?:since|after)\b.{0,30}\b(?:driver|update|patch)", full or "", re.I): out.append("after_update")
     if "crash" in out and "stutter" in out and not _has(text, ("stutter", "stutters", "stuttering", "hitch", "jerky", "choppy")):
         out.remove("stutter")              # "freezes then crashes" = a crash, not stutter
     if "spawn" in out and "popin" in out and not _has(text, ("popin", "popping", "pops"),
@@ -3340,10 +3371,13 @@ class FixSession:
 
 # ---------------------------------------------------------------- AI mode (optional, the user's own key)
 AI_PROVIDERS = {
-    "openai": {"label": "OpenAI-compatible", "base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},
-    "anthropic": {"label": "Anthropic", "base_url": "https://api.anthropic.com", "model": "claude-3-5-haiku-latest"},
+    "openai": {"label": "OpenAI-compatible", "base_url": "https://api.openai.com/v1", "model": "gpt-6-luna"},
+    "anthropic": {"label": "Anthropic", "base_url": "https://api.anthropic.com", "model": "claude-haiku-5-5"},
+    # Free and private: models run by Ollama (github.com/ollama/ollama) on this PC. No key; the first installed model is used.
+    "ollama": {"label": "Ollama (free, on this PC)", "base_url": "http://localhost:11434/v1", "model": ""},
 }
-AI_TIMEOUT = 20
+AI_TIMEOUT = 40
+LOCAL_AI_TIMEOUT = 65        # a model on this PC may need to load first
 
 def valid_base_url(u):
     """https:// anywhere, or plain http:// only to this computer (for local models)."""
@@ -3351,6 +3385,17 @@ def valid_base_url(u):
     except Exception: return False
     if pu.scheme == "https" and pu.hostname: return True
     return pu.scheme == "http" and pu.hostname in ("localhost", "127.0.0.1", "::1")
+
+def is_local_url(u):
+    return urllib.parse.urlparse(u or "").hostname in ("localhost", "127.0.0.1", "::1")
+
+def local_model(base, urlopen=None):
+    """The first model installed in a local OpenAI-compatible server such as Ollama."""
+    with (urlopen or urllib.request.urlopen)(urllib.request.Request(base + "/models"), timeout=4) as r:
+        rows = json.loads(r.read(500_000).decode("utf-8")).get("data") or []
+    names = [row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str) and "embed" not in row["id"]]
+    if not names: raise ValueError("no model is installed in Ollama yet")
+    return names[0]
 
 def ai_whitelist(cfg_or_values, locked=("aa", "fg", "traffic"), asked=()):
     """Keys the AI may suggest, with allowed values: {path: ('choice', [values]) | ('range', lo, hi, step)}.
@@ -3461,16 +3506,18 @@ def ai_http(provider, base_url, model, key, payload, timeout=AI_TIMEOUT, urlopen
     urlopen = urlopen or urllib.request.urlopen
     base = (base_url or AI_PROVIDERS[provider]["base_url"]).rstrip("/"); model = model or AI_PROVIDERS[provider]["model"]
     if not valid_base_url(base): raise ValueError("Base URL must start with https:// (or http://localhost).")
+    if not model: model = local_model(base, urlopen)
     user = json.dumps(payload, separators=(",", ":"))
     if provider == "anthropic":
         url = base + ("/messages" if base.endswith("/v1") else "/v1/messages")
-        body = {"model": model, "max_tokens": 1200, "temperature": 0.2, "system": AI_SYSTEM, "messages": [{"role": "user", "content": user}]}
+        body = {"model": model, "max_tokens": 4000, "system": AI_SYSTEM, "messages": [{"role": "user", "content": user}]}
         headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
     else:
         url = base + "/chat/completions"
-        body = {"model": model, "temperature": 0.2, "response_format": {"type": "json_object"},
+        body = {"model": model, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": AI_SYSTEM}, {"role": "user", "content": user}]}
-        headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        if key: headers["Authorization"] = "Bearer " + key
     headers["User-Agent"] = "SkyTune/" + VERSION
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
     with urlopen(req, timeout=timeout) as r:
@@ -3484,8 +3531,11 @@ def ai_diagnose(text, history=(), hw=None, cfg=None, goal=DEFAULT_GOAL, ctx=None
     """AI mode. Always computes the offline diagnosis first; on any error or timeout returns it unchanged
     with source='offline' and fallback_reason set."""
     off = assistant_diagnose(text, hw, cfg, goal, ctx, history, locked, selected)
-    if not key:
+    if provider == "ollama": key = ""          # a saved key for another service is never sent to a local model
+    base = base_url or AI_PROVIDERS[provider]["base_url"]
+    if not key and not is_local_url(base):
         return dict(off, fallback_reason="no API key saved")
+    if is_local_url(base) and timeout == AI_TIMEOUT: timeout = LOCAL_AI_TIMEOUT
     cur = current_values(cfg) if cfg is not None and not isinstance(cfg, dict) else dict(cfg or {})
     wl = ai_whitelist(cur, locked, set(off["asked_prefs"]))
     try:
@@ -3494,7 +3544,8 @@ def ai_diagnose(text, history=(), hw=None, cfg=None, goal=DEFAULT_GOAL, ctx=None
         res = parse_ai_reply(reply, wl)
     except Exception as e:
         reason = "timed out" if isinstance(e, (socket.timeout, TimeoutError)) or "timed out" in str(e) else \
-                 "HTTP %s" % e.code if isinstance(e, urllib.error.HTTPError) else _clean_str(e, 120) or e.__class__.__name__
+                 {401: "the API key was not accepted", 403: "the API key was not accepted", 404: "that model is not available from the provider",
+                  429: "the provider is busy or the account has no credit left"}.get(e.code, "HTTP %s" % e.code) if isinstance(e, urllib.error.HTTPError) else _clean_str(e, 120) or e.__class__.__name__
         return dict(off, fallback_reason=reason)
     out = dict(off); out.update({k: v for k, v in res.items() if v})
     out["source"] = "ai"

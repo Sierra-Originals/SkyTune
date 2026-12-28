@@ -1,0 +1,60 @@
+/* Christmas look: midnight pine, candle gold and one cranberry red for actions. */
+.season-snow { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100vh; pointer-events: none; }
+.season-trees { position: fixed; inset: auto 0 0 252px; z-index: -2; height: 210px; pointer-events: none; opacity: .55;
+  background: url('art/christmas-trees.svg') center bottom / cover no-repeat; mask-image: linear-gradient(transparent, #000 60%); }
+.season-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px 0 10px; border: 1px solid var(--accent-border); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.season-badge:hover:not(:disabled) { border-color: var(--accent); }
+.season-badge svg { width: 18px; height: 20px; }
+@media (max-width: 1290px) { .season-badge span { display: none; } .season-badge { padding: 0 9px; } }
+
+:root[data-season="christmas"] {
+  --bg: #07151a; --bg-deep: #051014; --sidebar: #0a1d1c; --panel: #0f2227; --panel-solid: #0f2227; --input: #0a191d;
+  --line: #24403f; --line-strong: #7d7048; --text: #f3f4ec; --muted: #a3b8b4;
+  --accent: #f2cd80; --accent-bright: #ffe4ad; --accent-ink: #241804; --action: #c8323c; --action-ink: #ffffff;
+}
+:root[data-season="christmas"] body {
+  background: radial-gradient(900px 420px at 78% -6%, rgba(125, 240, 184, .09), transparent 62%), linear-gradient(180deg, #0a1f27 0%, var(--bg) 340px);
+  background-attachment: fixed;
+}
+:root[data-season="christmas"] .topbar { background: rgba(8, 24, 28, .93); }
+:root[data-season="christmas"] .body { padding-top: 46px; }
+:root[data-season="christmas"] .button.primary { background: var(--action); border-color: #e4606a; color: #fff; }
+:root[data-season="christmas"] .button.primary:not(:disabled):hover { background: #d43f49; border-color: #f08a92; }
+:root[data-season="christmas"] .button:not(.primary, .danger) { background: rgba(30, 58, 57, .88); }
+:root[data-season="christmas"] .button:not(.primary, .danger, :disabled):hover { background: rgba(40, 76, 73, .95); }
+:root[data-season="christmas"] .season-panel .button-row .button.primary { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text); }
+:root[data-season="christmas"] th { background: #17302f; }
+:root[data-season="christmas"] .engine { background: linear-gradient(180deg, #11302b, #0b1f20); }
+:root[data-season="christmas"] .engine-dot.connected, :root[data-season="christmas"] #sim-dot.closed { background: #6fd19a; box-shadow: 0 0 0 4px rgba(111, 209, 154, .16); }
+:root[data-season="christmas"] .home-hero { background-image: linear-gradient(90deg, #0a2129 var(--hero-solid), rgba(10, 33, 41, .78) var(--hero-half), rgba(10, 33, 41, 0) var(--hero-clear)), url('art/christmas-hero.svg'); border-color: #3c5a53; }
+
+:root[data-season="christmas"] .desk-stat small span { color: var(--accent); }
+:root[data-season="christmas"] :is(dialog, #quick-jump, .workflow-card, .desk-stat) { background: var(--panel); }
+
+/* Snow settles on the tops of these cards */
+:root[data-season="christmas"] :is(.home-hero, .desk-stat, .wizard-next, .advisor-verdict)::before {
+  content: ''; position: absolute; inset: -1px -1px auto; z-index: 1; height: 13px; border-radius: 12px 12px 0 0; pointer-events: none;
+  background: url('art/snowcap.svg') left top / 240px 14px repeat-x; opacity: .92;
+}
+:root[data-season="christmas"] :is(.desk-stat, .wizard-next, .advisor-verdict) { position: relative; }
+
+/* Fairy lights under the top bar: one wire, two sets of bulbs that glow in turn */
+.season-lights, .season-lights::before, .season-lights::after { position: absolute; inset: 100% 0 auto; height: 30px; pointer-events: none; background: url('art/lights-wire.svg') left top / 240px 30px repeat-x; }
+.season-lights::before, .season-lights::after { content: ''; inset: 0; background-image: url('art/lights-a.svg'); animation: season-glow 3.4s ease-in-out infinite alternate; }
+.season-lights::after { background-image: url('art/lights-b.svg'); animation-direction: alternate-reverse; }
+@keyframes season-glow { from { opacity: .18; } to { opacity: 1; } }
+.season-resting .season-lights::before, .season-resting .season-lights::after { animation-play-state: paused; }
+
+/* Pine garland and Santa hat on the logo */
+:root[data-season="christmas"] .brand { border-bottom-color: transparent; margin-bottom: 26px; }
+.season-garland { position: absolute; inset: auto -4px -16px; height: 26px; background: url('art/garland.svg') center / 100% 26px no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
+:root[data-season="christmas"] :is(.brand, .welcome-brand, .tour-brand) { position: relative; }
+:root[data-season="christmas"] :is(.brand, .welcome-brand, .tour-brand)::before {
+  content: ''; position: absolute; z-index: 3; pointer-events: none; background: url('santa-hat.svg') center / contain no-repeat;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); transform: rotate(22deg); transform-origin: 50% 100%;
+}
+:root[data-season="christmas"] .brand::before { width: 34px; height: 27px; left: 20px; top: -8px; }
+:root[data-season="christmas"] .welcome-brand::before { width: 32px; height: 26px; left: 16px; top: -10px; }
+:root[data-season="christmas"] .tour-brand::before { width: 34px; height: 27px; left: 18px; top: -11px; }
+@media (prefers-reduced-motion: reduce) { .season-lights::before, .season-lights::after { animation: none; opacity: 1; } }
+@media (forced-colors: active) { .season-piece, .season-snow { display: none; } }

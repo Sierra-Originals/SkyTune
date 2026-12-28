@@ -10,6 +10,10 @@ Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.co
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
 
+## v4.1.2
+
+SkyTune 4.1.2 fixes in-app updates, makes AI Advisor better at understanding a problem and explaining its answer, adds optional local AI through [Ollama](https://github.com/ollama/ollama), and brings new scenery and a redrawn Christmas look. If you use 4.1.1 or older, download this update by hand once. See [CHANGELOG.md](CHANGELOG.md) for the full list.
+
 ## v4.1.1
 
 SkyTune 4.1.1 has a new look: cyan highlights on a deeper navy background, with a wider sidebar and matching tabs, borders and graphs on every page.
@@ -37,7 +41,9 @@ A five-step app tour, tabbed game workspace, detailed cache previews and clearer
 
 Steam-linked entries launch through Steam. Other entries launch the chosen executable; games that need launcher authentication should be opened from their usual launcher. Discovery never executes install scripts or manifest launch commands. Adding the same EXE again keeps the existing notes and tests; linking it to Steam updates its launcher association.
 
-![SkyTune 4.1.1 Performance page with sample test data](screenshots/v4.1.1-performance.png)
+![SkyTune 4.1.2 MSFS Overview in the Christmas look](screenshots/v4.1.2-christmas.png)
+
+![SkyTune 4.1.2 Performance page with sample test data](screenshots/v4.1.2-performance.png)
 
 Screenshot uses controlled test data. Actual game measurements depend on the rendering path and driver.
 

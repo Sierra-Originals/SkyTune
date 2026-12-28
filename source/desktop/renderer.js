@@ -1016,140 +1016,6 @@ async function showTools() {
   el('tools-checked').textContent = 'Checked ' + new Date().toLocaleTimeString(undefined, {hour:'2-digit',minute:'2-digit'}) + ' · read-only checks';
 }
 
-const SEASONAL = {
-  start: new Date(2026, 11, 1), end: new Date(2026, 11, 31, 23, 59, 59),
-};
-function christmasSeason(now = new Date()) {
-  return now >= SEASONAL.start && now <= SEASONAL.end;
-}
-function seasonChoice() {
-  try { return localStorage.getItem('skytune-season') || 'auto'; } catch { return 'auto'; }
-}
-function seasonStatusText() {
-  const stored = seasonChoice();
-  const on = document.documentElement.dataset.season === 'christmas';
-  if (stored === 'auto') return on ? 'Christmas look is on automatically for December.' : 'Christmas look is off; it turns on automatically each December.';
-  return on ? 'Christmas look is on.' : 'Christmas look is off.';
-}
-function applySeason(now = new Date()) {
-  const stored = seasonChoice();
-  const on = stored === 'christmas' || (stored === 'auto' && christmasSeason(now));
-  document.documentElement.dataset.season = on ? 'christmas' : '';
-  if (!on) {
-    for (const selector of ['.snow-layer', '.season-garland', '.season-greeting', '.season-lights', '.season-ribbon', '.season-snowdrift', '.season-frost']) document.querySelector(selector)?.remove();
-    return on;
-  }
-  let layer = document.querySelector('.snow-layer');
-  if (!layer) {
-    layer = document.createElement('div');
-    layer.className = 'snow-layer';
-    layer.setAttribute('aria-hidden', 'true');
-    for (let index = 0; index < 80; index += 1) {
-      const flake = document.createElement('span');
-      const sparkle = index % 8 === 0;
-      const near = index % 7 === 0;
-      flake.textContent = sparkle ? '✦' : index % 3 === 0 ? '❄' : '•';
-      if (sparkle) flake.classList.add('sparkle');
-      if (near) flake.classList.add('near');
-      flake.style.left = `${(index * 17.3 + (index % 7) * 5.1) % 100}%`;
-      flake.style.setProperty('--size', `${near ? 16 + (index % 4) * 4 : 7 + (index % 6) * 2.5}px`);
-      flake.style.setProperty('--duration', `${near ? 7 + (index % 5) * 1.4 : 11 + (index % 8) * 1.8}s`);
-      flake.style.setProperty('--delay', `${-(index * 0.73) % 20}s`);
-      flake.style.setProperty('--drift', `${((index % 9) - 4) * 9}px`);
-      flake.style.setProperty('--opacity', `${near ? 0.35 + (index % 4) * 0.1 : 0.35 + (index % 5) * 0.12}`);
-      flake.style.setProperty('--blur', `${near ? 1.2 + (index % 3) * 0.6 : 0}px`);
-      flake.style.setProperty('--twinkle', `${1.8 + (index % 5) * 0.5}s`);
-      layer.append(flake);
-    }
-    document.body.append(layer);
-  }
-  if (!document.querySelector('.season-garland')) {
-    const garland = document.createElement('div');
-    garland.className = 'season-garland';
-    garland.setAttribute('aria-hidden', 'true');
-    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c', '#f472b6'];
-    for (let index = 0; index < 11; index += 1) {
-      const bulb = document.createElement('span');
-      bulb.className = 'bulb';
-      bulb.style.setProperty('--c', colors[index % colors.length]);
-      bulb.style.setProperty('--d', `${(index % 4) * 0.35}s`);
-      garland.append(bulb);
-    }
-    document.querySelector('.sidebar')?.prepend(garland);
-  }
-  if (!document.querySelector('.season-greeting')) {
-    const greeting = document.createElement('div');
-    greeting.className = 'season-greeting';
-    greeting.setAttribute('aria-hidden', 'true');
-    const tree = document.createElement('span'); tree.className = 'season-tree';
-    const star = document.createElement('i'); star.className = 'tree-star'; star.textContent = '★';
-    const t1 = document.createElement('i'); t1.className = 'tree-tier t1';
-    const t2 = document.createElement('i'); t2.className = 'tree-tier t2';
-    const t3 = document.createElement('i'); t3.className = 'tree-tier t3';
-    const trunk = document.createElement('i'); trunk.className = 'tree-trunk';
-    tree.append(star, t1, t2, t3, trunk);
-    const text = document.createElement('strong'); text.textContent = 'Merry Christmas';
-    const right = document.createElement('span'); right.textContent = '❄';
-    greeting.append(tree, text, right);
-    const engine = document.querySelector('.sidebar .engine');
-    if (engine) engine.before(greeting); else document.querySelector('.sidebar')?.append(greeting);
-  }
-  if (!document.querySelector('.season-lights')) {
-    const lights = document.createElement('div');
-    lights.className = 'season-lights';
-    lights.setAttribute('aria-hidden', 'true');
-    const colors = ['#ff5c5c', '#ffd166', '#3ddc84', '#60a5fa', '#ff8a5c'];
-    for (let index = 0; index < 22; index += 1) {
-      const light = document.createElement('span');
-      light.style.setProperty('--c', colors[index % colors.length]);
-      light.style.setProperty('--d', `${(index % 5) * 0.28}s`);
-      lights.append(light);
-    }
-    document.querySelector('main')?.prepend(lights);
-  }
-  if (!document.querySelector('.season-ribbon')) {
-    const ribbon = document.createElement('div');
-    ribbon.className = 'season-ribbon';
-    ribbon.setAttribute('aria-hidden', 'true');
-    ribbon.textContent = 'Merry Christmas from Sierra Originals';
-    document.querySelector('.home-hero')?.append(ribbon);
-  }
-  if (!document.querySelector('.season-snowdrift')) {
-    const drift = document.createElement('div');
-    drift.className = 'season-snowdrift';
-    drift.setAttribute('aria-hidden', 'true');
-    document.body.append(drift);
-  }
-  if (!document.querySelector('.season-frost')) {
-    const frost = document.createElement('div');
-    frost.className = 'season-frost';
-    frost.setAttribute('aria-hidden', 'true');
-    document.body.append(frost);
-  }
-  return on;
-}
-function syncSeasonButtons() {
-  const stored = seasonChoice();
-  const mode = stored === 'christmas' ? 'christmas' : stored === 'off' ? 'off' : 'auto';
-  for (const button of document.querySelectorAll('[data-season-choice]')) {
-    const active = button.dataset.seasonChoice === mode;
-    button.setAttribute('aria-pressed', String(active));
-    button.classList.toggle('primary', active);
-  }
-  const status = document.getElementById('season-status');
-  if (status) status.textContent = seasonStatusText();
-}
-function setSeasonChoice(choice) {
-  try { localStorage.setItem('skytune-season', choice); } catch { /* A locked-down profile keeps the automatic season. */ }
-  applySeason();
-  syncSeasonButtons();
-}
-for (const button of document.querySelectorAll('[data-season-choice]')) {
-  button.onclick = () => setSeasonChoice(button.dataset.seasonChoice);
-}
-applySeason();
-syncSeasonButtons();
-
 const START_PAGES = ['games', 'performance', 'wizard', 'home', 'flights', 'settings'];
 const GAME_PAGES = { games: 'Game Library', performance: 'Performance', wizard: 'Guided Tuning Wizard' };
 
@@ -1179,6 +1045,7 @@ function showPage(page) {
   document.querySelector('.sim-picker').hidden = gamePage;
   el('refresh').hidden = gamePage;
   el('saved-drafts-open').hidden = gamePage;
+  if (page === 'advisor') api.aiSettings().then(showAiChoice).catch(() => {});
   window.scrollTo(0, 0);
 }
 
@@ -1518,7 +1385,23 @@ async function seeFix(token, fix) {
 
 function showAdvice(result) {
   el('advisor-results').hidden = false;
+  el('advisor-result-title').textContent = result.cause || (result.fixes.length ? 'What to try' : 'Tell me a little more');
+  el('advisor-cause').textContent = result.ai ? 'FROM YOUR AI PROVIDER' : result.measured ? 'MEASURED CAUSE' : result.cause ? 'LIKELY CAUSE' : 'TRIMLINE AI';
   el('advisor-summary').textContent = result.summary;
+  el('advisor-why').hidden = !result.reasons.length;
+  el('advisor-reasons').replaceChildren(...result.reasons.map(text => { const row = document.createElement('li'); row.textContent = text; return row; }));
+  el('advisor-questions').replaceChildren(...result.questions.map(question => {
+    const row = document.createElement('div'), label = document.createElement('strong'), chips = document.createElement('div');
+    label.textContent = question.question; chips.className = 'chips';
+    chips.append(...question.options.map(option => {
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'chip'; chip.dataset.task = ''; chip.textContent = option.label;
+      chip.onclick = () => answerAdvisor(question.slot, option.value);
+      return chip;
+    }));
+    row.append(label, chips);
+    return row;
+  }));
   el('advisor-confidence').textContent = result.measured ? 'From DevMode' : result.cause ? `${result.confidence} confidence` : '';
   el('advisor-confidence').title = result.cause ? `Likely limit: ${result.cause}` : '';
   el('advisor-comparison').hidden = !result.comparison.length;
@@ -1543,7 +1426,7 @@ function showAdvice(result) {
       return row;
     }));
   }
-  el('advisor-fixes').replaceChildren(...result.fixes.map(fix => {
+  el('advisor-fixes').replaceChildren(...result.fixes.map((fix, index) => {
     const row = document.createElement('article');
     row.className = 'fix';
     const content = document.createElement('div');
@@ -1552,14 +1435,24 @@ function showAdvice(result) {
     const tradeoff = document.createElement('small');
     title.textContent = fix.title;
     detail.textContent = fix.why;
-    tradeoff.textContent = `${fix.category} · ${fix.where} · ${fix.cost}`;
-    content.append(title, detail, tradeoff);
+    tradeoff.textContent = `${{High: 'Big effect', Med: 'Medium effect', Low: 'Small effect'}[fix.impact] || 'Effect varies'} · Trade-off: ${fix.cost}`;
+    content.append(title, detail);
+    if (fix.steps?.length) {
+      const steps = document.createElement('ul');
+      steps.className = 'fix-steps';
+      steps.append(...fix.steps.map(step => { const row = document.createElement('li'); row.textContent = `${step.label}: ${step.before} → ${step.after}`; return row; }));
+      content.append(steps);
+    }
+    content.append(tradeoff);
+    const rank = document.createElement('span');
+    rank.className = 'fix-rank'; rank.textContent = index + 1;
     const button = document.createElement('button');
     button.className = 'button';
     button.dataset.task = '';
     button.textContent = fix.tool === 'cleaner' ? 'Review caches' : fix.tool === 'advanced' ? 'Advanced tools' : 'Review fix';
     button.onclick = () => perform(() => seeFix(result.token, fix));
-    row.append(content, button);
+    if (!index) button.classList.add('primary');
+    row.append(rank, content, button);
     return row;
   }));
 }
@@ -1809,11 +1702,35 @@ el('ai-settings').onclick = () => perform(openAiSettings);
 for (const id of ['advisor-goal', 'advisor-symptom', 'advisor-where', 'advisor-when', 'advisor-text', 'advisor-readout', 'advisor-followup']) {
   el(id).oninput = () => { el('advisor-results').hidden = true; };
 }
+// Answers to follow-up questions fill in the matching field, then the diagnosis runs again.
+const SYMPTOM_ANSWERS = { freezes: 'stutter', low_all: 'low_fps', blurry: 'blurry', late: 'popin' };
+function answerAdvisor(slot, value) {
+  if (slot === 'symptom') pickSymptom(SYMPTOM_ANSWERS[value]); else el(`advisor-${slot}`).value = value;
+  el('run-advisor').click();
+}
+function pickSymptom(value) {
+  el('advisor-symptom').value = value;
+  for (const chip of document.querySelectorAll('[data-symptom]')) chip.setAttribute('aria-pressed', String(chip.dataset.symptom === value));
+}
+for (const chip of document.querySelectorAll('[data-symptom]')) {
+  chip.onclick = () => { pickSymptom(chip.getAttribute('aria-pressed') === 'true' ? '' : chip.dataset.symptom); el('advisor-results').hidden = true; };
+}
+el('advisor-text').onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (!state.busy) el('run-advisor').click(); }
+};
+function showAiChoice(settings) {
+  el('advisor-ai-choice').hidden = !settings.ready;
+  el('advisor-ai-label').textContent = `Also ask ${settings.label}`;
+  el('advisor-ai-setup').textContent = settings.ready ? 'AI settings' : 'Connect a stronger AI';
+  if (!settings.ready) el('advisor-ai').checked = false;
+}
+el('advisor-ai-setup').onclick = () => perform(openAiSettings);
 el('run-advisor').onclick = () => perform(async () => {
   el('advisor-results').hidden = true;
   const result = await api.scanAdvice(state.selected, el('advisor-goal').value, el('advisor-symptom').value,
-    el('advisor-where').value, el('advisor-text').value, el('advisor-readout').value, el('advisor-when').value, el('advisor-followup').value);
+    el('advisor-where').value, el('advisor-text').value, el('advisor-readout').value, el('advisor-when').value, el('advisor-followup').value, el('advisor-ai').checked);
   showAdvice(result);
+  el('advisor-results').scrollIntoView({ block: 'nearest' });
   message('');
 }, 'Checking your PC and simulator settings…');
 el('refresh-backups').onclick = () => perform(showBackups);
@@ -1948,11 +1865,26 @@ const QUICK_JUMP_ITEMS = [
   { title: 'What\'s new in SkyTune 4.1', desc: 'See the 4.1 highlights', run: () => openWhatsNew() },
 ];
 let quickJumpActive = 0;
+// Everyday words people type, matched to the page that helps.
+const QUICK_JUMP_WORDS = {
+  'AI Advisor': 'stutter lag freeze crash slow fps blurry pop-in fix problem help diagnose', 'AI Cleaner': 'cache shader delete disk space storage',
+  'Optimiser': 'dlss fsr frame generation graphics best settings recommend upscaling', 'Backup History': 'undo restore revert previous settings',
+  'Settings': 'christmas snow theme colour accent update ai key', 'NVIDIA Control': 'gpu driver vsync fps cap limit', 'Performance': 'fps graph benchmark results',
+  'Flight Tests': 'benchmark record capture compare fps', 'Advanced Tuning': 'lod terrain distance clouds shadows sliders', 'Update Cleaner': 'patch sim update community addons',
+};
+function findQuickJump(query) {
+  if (!query) return QUICK_JUMP_ITEMS;
+  const exact = QUICK_JUMP_ITEMS.filter(item => `${item.title} ${item.desc} ${QUICK_JUMP_WORDS[item.title] || ''}`.toLowerCase().includes(query));
+  const fuzzy = new Fuse(QUICK_JUMP_ITEMS, { threshold: .38, ignoreLocation: true, minMatchCharLength: 2,
+    keys: [{ name: 'title', weight: 3 }, { name: 'words', weight: 2, getFn: item => (QUICK_JUMP_WORDS[item.title] || '').split(' ') }, { name: 'desc', weight: 1 }] })
+    .search(query.length > 6 ? query.replace(/(?:ings?|ed|ers?|s)$/, '') : query).map(row => row.item);
+  const inTitle = item => item.title.toLowerCase().includes(query);
+  return [...new Set([...exact.filter(inTitle), ...exact, ...fuzzy])].slice(0, 12);
+}
 
 function renderQuickJump(filter = '') {
   const query = filter.trim().toLowerCase();
-  const matches = QUICK_JUMP_ITEMS.filter(item =>
-    !query || item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query));
+  const matches = findQuickJump(query);
   const list = el('quick-jump-list');
   list.replaceChildren();
   quickJumpActive = Math.min(quickJumpActive, Math.max(0, matches.length - 1));
@@ -2436,7 +2368,6 @@ function renderAppUpdate(result) {
     install.textContent = offered ? `Install ${result.latest_version}` : 'Install update';
   }
 }
-let updateDownloadTimer = 0;
 function updateProgress(state) {
   const bar = el('app-update-progress');
   if (!bar) return;
@@ -2452,16 +2383,25 @@ function updateProgressText(state) {
   if (state.state === 'ready') return 'Download ready. Installing closes SkyTune and reopens it in the new version.';
   return state.message || 'The update download did not finish.';
 }
+// The engine downloads in the background, so wait here until it reports ready or failed.
 async function downloadUpdate() {
-  el('app-update-install').disabled = true;
-  const timer = setInterval(async () => {
-    try { updateProgress(await api.appUpdateDownloadState()); } catch { /* progress is best effort */ }
-  }, 700);
-  try {
-    updateProgress({ state: 'downloading', received: 0, total: 0 });
-    await api.appUpdateDownload();
-    updateProgress(await api.appUpdateDownloadState());
-  } finally { clearInterval(timer); el('app-update-install').disabled = false; }
+  let state = await api.appUpdateDownload();
+  while (state.state === 'downloading') {
+    showDownload(state);
+    await new Promise(done => setTimeout(done, 500));
+    state = await api.appUpdateDownloadState();
+  }
+  showDownload(state);
+  if (state.state !== 'ready') throw new Error(state.message || 'The update download did not finish. Try again in a moment.');
+}
+function showDownload(state) {
+  updateProgress(state);
+  const text = el('app-update-dialog-progress');
+  text.hidden = false;
+  text.textContent = updateProgressText(state);
+  const meter = el('app-update-dialog-meter');
+  meter.hidden = !state.total;
+  if (state.total) { meter.max = state.total; meter.value = state.received; }
 }
 function updateDialogError(text) {
   const box = el('app-update-dialog-error');
@@ -2473,11 +2413,17 @@ function renderUpdateDialog(plan) {
   const version = el('app-update-dialog-version');
   if (version) version.textContent = plan.version ? `Installing ${plan.version} over ${plan.installed_version}` : `Installed ${plan.installed_version}`;
   const list = el('app-update-dialog-steps');
-  if (list) list.innerHTML = (plan.steps || []).map((step, index) => `<li><span>${index + 1}</span><p>${step}</p></li>`).join('');
+  if (list) list.replaceChildren(...(plan.steps || []).map((step, index) => {
+    const row = document.createElement('li'), number = document.createElement('span'), text = document.createElement('p');
+    number.textContent = index + 1; text.textContent = step;
+    row.append(number, text);
+    return row;
+  }));
   const note = el('app-update-dialog-note');
   if (note) note.textContent = plan.note || '';
   const bar = el('app-update-dialog-progress');
   if (bar) { bar.hidden = true; bar.textContent = ''; }
+  el('app-update-dialog-meter').hidden = true;
   updateDialogError('');
   const install = el('app-update-dialog-install');
   if (install) { install.disabled = false; install.textContent = plan.version ? `Install ${plan.version}` : 'Install update'; }
@@ -2493,21 +2439,10 @@ async function confirmInstallUpdate() {
   const plan = await api.appUpdatePlan();
   if (!plan.supported) { message(plan.note || 'There is no published update to install right now.', true); return; }
   const install = el('app-update-dialog-install');
-  const bar = el('app-update-dialog-progress');
   if (install) install.disabled = true;
   updateDialogError('');
-  const timer = setInterval(async () => {
-    try {
-      const state = await api.appUpdateDownloadState();
-      if (bar && state.state !== 'idle') { bar.hidden = false; bar.textContent = updateProgressText(state); }
-    } catch { /* progress is best effort */ }
-  }, 700);
   try {
-    if (bar) { bar.hidden = false; bar.textContent = updateProgressText({ state: 'downloading', received: 0, total: 0 }); }
-    await api.appUpdateDownload();
-    const state = await api.appUpdateDownloadState();
-    if (bar) bar.textContent = updateProgressText(state);
-    if (state.state !== 'ready') throw new Error(state.message || 'The update download did not finish. Try again in a moment.');
+    await downloadUpdate();
     await api.appUpdateInstall();
     const dialog = el('app-update-dialog');
     if (dialog && dialog.open) dialog.close();
@@ -2515,7 +2450,7 @@ async function confirmInstallUpdate() {
   } catch (error) {
     updateDialogError(String(error && error.message ? error.message : error));
     if (install) install.disabled = false;
-  } finally { clearInterval(timer); }
+  }
 }
 async function checkAppUpdate() {
   el('app-update-message').textContent = 'Checking the published SkyTune release…';
@@ -2531,10 +2466,13 @@ el('app-update-open').onclick = () => perform(() => api.openAppRelease());
 
 function aiDefaults() {
   const provider = aiProviderSettings?.providers.find(row => row.id === el('ai-provider').value);
-  el('ai-defaults').textContent = provider ? `Defaults: ${provider.base_url} · ${provider.model}` : '';
+  const local = provider?.id === 'ollama';
+  el('ai-defaults').textContent = !provider ? '' : local ? 'Install Ollama from ollama.com and download a model first. SkyTune uses the first model it finds; no key is needed.' : `Defaults: ${provider.base_url} · ${provider.model}`;
+  el('ai-new-key').closest('label').hidden = local;
 }
 function fillAiSettings(result) {
   aiProviderSettings = result;
+  showAiChoice(result);
   el('ai-provider').replaceChildren(...result.providers.map(row => new Option(row.label,row.id)));
   el('ai-provider').value = result.provider;
   el('ai-base-url').value = result.base_url;

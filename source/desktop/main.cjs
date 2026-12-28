@@ -340,11 +340,11 @@ const commands = {
     if (typeof source !== 'string' || new URL(source).protocol !== 'https:') throw new Error('No source for this setup.');
     await shell.openExternal(source);
   },
-  scanAdvice(file, goal, symptom, where, text, readout, when, followup) {
+  scanAdvice(file, goal, symptom, where, text, readout, when, followup, askAi) {
     if (!goals.includes(goal)) throw new Error('Choose a tuning goal.');
     return request('system_advice', { path: requirePath(file), goal, symptom, where, when,
       text: String(text || '').slice(0, 500), readout: String(readout || '').slice(0, 500),
-      followup: String(followup || '').slice(0, 500) });
+      followup: String(followup || '').slice(0, 500), ask_ai: askAi === true });
   },
   async reviewAdvice(token, fixId) {
     settingsReview = null;

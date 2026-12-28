@@ -6,7 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'">
   <title>SkyTune</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="season.css">
   <script src="insights.js" defer></script>
+  <script src="vendor/fuse/fuse.basic.js" defer></script>
+  <script src="season.js" defer></script>
   <script src="renderer.js" defer></script>
   <script src="games.js" defer></script>
   <script src="experience.js" defer></script>
@@ -60,7 +63,7 @@
     <header class="topbar">
       <div class="sim-picker"><label for="sim">Simulator</label><div class="picker-row"><select id="sim" disabled><option value="">Finding installed simulators…</option></select><button class="button compact" id="browse" data-task>Browse…</button></div></div>
       <button type="button" class="quick-jump-btn" id="quick-jump-open" data-task title="Quick jump to any page (Ctrl+K)"><span>Search pages and games…</span><kbd>Ctrl+K</kbd></button>
-      <div class="topbar-status"><button type="button" class="button compact" id="saved-drafts-open" data-task>Saved drafts</button><button type="button" class="quick-jump-btn icon-only" id="shortcuts-open" data-task aria-label="Keyboard shortcuts" title="Keyboard shortcuts (Ctrl+/)"><span aria-hidden="true">?</span></button><span id="working" class="working" role="status" hidden>Working…</span><button class="sim-status" id="refresh" data-task title="Check simulator status again"><span id="sim-dot"></span><span id="sim-status">Checking simulator</span></button></div>
+      <div class="topbar-status"><button type="button" class="season-badge" id="season-badge" title="Christmas look settings" hidden><svg viewBox="0 0 18 20" aria-hidden="true"><path d="M9 0l1 2.2 2.4.3-1.8 1.6.5 2.4L9 5.3 6.900 6.500l.5-2.400L5.600 2.500 8 2.200Z" fill="#ffe08a"/><path d="M9 4.500l4.200 5h-1.900l3.200 4h-2.100l3.600 4H2l3.600-4H3.500l3.200-4H4.800Z" fill="#3f9d74"/><path d="M7.800 17.500h2.400V20H7.800Z" fill="#8b5a2b"/><circle cx="8" cy="9" r=".9" fill="#ff7b80"/><circle cx="10.600" cy="12" r=".9" fill="#ffd98a"/><circle cx="6.600" cy="15.200" r=".9" fill="#ffd98a"/><circle cx="11.600" cy="16" r=".9" fill="#ff7b80"/></svg><span id="season-greeting"></span></button><button type="button" class="button compact" id="saved-drafts-open" data-task>Saved drafts</button><button type="button" class="quick-jump-btn icon-only" id="shortcuts-open" data-task aria-label="Keyboard shortcuts" title="Keyboard shortcuts (Ctrl+/)"><span aria-hidden="true">?</span></button><span id="working" class="working" role="status" hidden>Working…</span><button class="sim-status" id="refresh" data-task title="Check simulator status again"><span id="sim-dot"></span><span id="sim-status">Checking simulator</span></button></div>
     </header>
     <div class="body">
       <div id="notice" class="notice" role="status" hidden></div>
@@ -378,16 +381,17 @@
         </section>
       </section>
       <section id="advisor" aria-labelledby="advisor-title" hidden>
-        <div class="intro runway"><h1 id="advisor-title">AI Advisor</h1><p>Tell Trimline AI what you’re seeing. It checks your PC and ranks fixes for your setup.</p></div>
-        <section class="panel" aria-labelledby="advisor-form-title">
-          <div class="panel-heading"><div><h2 id="advisor-form-title">Describe your flight</h2><p>The Advisor analyses your settings on this PC.</p></div></div>
+        <div class="intro runway"><h1 id="advisor-title">AI Advisor</h1><p>Describe a problem. Trimline AI checks this PC and your settings, then ranks what to try first.</p></div>
+        <section class="panel advisor-form" aria-labelledby="advisor-form-title">
+          <h2 id="advisor-form-title">What’s wrong?</h2>
+          <label class="advisor-ask"><span class="sr-only">Describe the problem</span><textarea id="advisor-text" rows="2" maxlength="500" placeholder="Say it in your own words, e.g. fine in cruise, but it stutters on approach to big airports" data-task></textarea></label>
+          <div class="chips" role="group" aria-label="Or pick a problem"><button type="button" class="chip" data-symptom="stutter" aria-pressed="false" data-task>Stutters</button><button type="button" class="chip" data-symptom="low_fps" aria-pressed="false" data-task>Low FPS</button><button type="button" class="chip" data-symptom="blurry" aria-pressed="false" data-task>Blurry image</button><button type="button" class="chip" data-symptom="popin" aria-pressed="false" data-task>Scenery pop-in</button><button type="button" class="chip" data-symptom="spawn" aria-pressed="false" data-task>Slow after loading</button><button type="button" class="chip" data-symptom="crash" aria-pressed="false" data-task>Crashes</button><button type="button" class="chip" data-symptom="after_update" aria-pressed="false" data-task>After an update</button></div>
+          <select id="advisor-symptom" hidden aria-hidden="true" tabindex="-1"><option value="">Detect from description</option><option value="stutter">Stutters</option><option value="low_fps">Low FPS</option><option value="blurry">Blurry image</option><option value="popin">Scenery pop-in</option><option value="spawn">Slow after loading</option><option value="crash">Crashes</option><option value="after_update">After an update</option></select>
           <div class="advisor-controls">
-            <label>Problem<select id="advisor-symptom" data-task><option value="">Detect from description</option><option value="stutter">Stutters</option><option value="low_fps">Low FPS</option><option value="blurry">Blurry image</option><option value="popin">Scenery pop-in</option><option value="spawn">Slow after loading</option><option value="crash">Crashes</option><option value="after_update">After an update</option></select></label>
             <label>Where<select id="advisor-where" data-task><option value="">Any flight</option><option value="airport">Busy airport or approach</option><option value="city">Over a city</option><option value="cruise">In cruise</option><option value="everywhere">Everywhere</option></select></label>
             <label>When it started<select id="advisor-when" data-task><option value="">Unsure</option><option value="sim_update">After a sim update</option><option value="driver_update">After a graphics driver update</option><option value="long_flight">Later in long flights</option><option value="always">Every flight</option></select></label>
             <label>Tuning goal<select id="advisor-goal" data-task><option>Balanced</option><option>Best visuals</option><option>Smooth &amp; steady</option></select></label>
           </div>
-          <label class="advisor-description">Details<input id="advisor-text" placeholder="e.g. Stutters on approach, smooth at cruise" maxlength="500" data-task></label>
           <details class="telemetry-entry">
             <summary>Use a DevMode FPS readout</summary>
             <div class="telemetry-samples">
@@ -395,10 +399,12 @@
               <label class="advisor-description">After a change <small>Optional</small><textarea id="advisor-followup" rows="3" maxlength="500" placeholder="Paste a second sample on the same route and weather" data-task></textarea></label>
             </div>
           </details>
-          <div class="advisor-submit"><button id="run-advisor" class="button primary" data-task>Analyse my setup</button></div>
+          <div class="advisor-submit"><label id="advisor-ai-choice" class="advisor-ai" hidden><input id="advisor-ai" type="checkbox" data-task> <span id="advisor-ai-label">Also ask my AI provider</span></label><button id="advisor-ai-setup" type="button" class="text-button" data-task>Connect a stronger AI</button><button id="run-advisor" class="button primary" data-task>Find the cause</button></div>
         </section>
         <section id="advisor-results" class="panel review" aria-labelledby="advisor-result-title" hidden>
-          <div class="panel-heading"><div><h2 id="advisor-result-title">Recommendations</h2><p id="advisor-summary"></p></div><span id="advisor-confidence" class="size"></span></div>
+          <div class="advisor-verdict"><div><span id="advisor-cause" class="eyebrow">LIKELY CAUSE</span><h2 id="advisor-result-title">Recommendations</h2><p id="advisor-summary"></p></div><span id="advisor-confidence" class="size"></span></div>
+          <div id="advisor-why" class="advisor-why" hidden><h3>Why I think so</h3><ul id="advisor-reasons"></ul></div>
+          <div id="advisor-questions" class="advisor-questions"></div>
           <dl id="advisor-evidence" class="advisor-evidence" aria-label="DevMode readout" hidden></dl>
           <div id="advisor-comparison" class="table-wrap" tabindex="0" hidden><table><thead><tr><th>DevMode metric</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="advisor-deltas"></tbody></table></div>
           <details id="pc-check"><summary>PC checks</summary><dl id="advisor-checks"></dl></details>
@@ -489,11 +495,11 @@
             <label class="checkbox-label"><input id="auto-update-check" type="checkbox" checked> Check for a new SkyTune version at startup</label>
           </div></section>
         <section class="panel review" aria-labelledby="preferences-title"><h2 id="preferences-title">Tuning preferences</h2><form id="preferences-form" class="preferences-form"><label>Default tuning goal<select id="preferred-goal" data-task><option>Best visuals</option><option>Balanced</option><option>Smooth &amp; steady</option></select></label><label>Traffic for hardware recommendations<select id="preferred-traffic" data-task><option>SkyTune decides</option><option>Off</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select><small>Creator and saved profiles keep their own traffic choices.</small></label><label class="checkbox-label"><input id="remember-sim" type="checkbox" data-task> Remember my selected simulator</label><footer class="panel-footer"><p>Preferences are saved on this PC.</p><button id="save-preferences" class="button primary" data-task>Save preferences</button></footer></form></section>
-        <section class="panel season-panel" aria-labelledby="season-title"><div class="panel-heading"><div><h2 id="season-title">Christmas look</h2><p>Snow, fairy lights and festive colours. Auto turns it on each December.</p></div></div><div class="button-row"><button type="button" class="button" data-season-choice="auto" aria-pressed="false" data-task>Auto</button><button type="button" class="button" data-season-choice="christmas" aria-pressed="false" data-task>On</button><button type="button" class="button" data-season-choice="off" aria-pressed="false" data-task>Off</button></div><p id="season-status" class="flight-note" role="status"></p></section>
+        <section class="panel season-panel" aria-labelledby="season-title"><div class="panel-heading"><div><h2 id="season-title">Christmas look</h2><p>A snowy airfield, fairy lights and warm colours. Auto turns it on from 1 December to 6 January.</p></div></div><div class="button-row"><button type="button" class="button" data-season-choice="auto" aria-pressed="false" data-task>Auto</button><button type="button" class="button" data-season-choice="christmas" aria-pressed="false" data-task>On</button><button type="button" class="button" data-season-choice="off" aria-pressed="false" data-task>Off</button></div><label class="checkbox-label"><input id="season-snow" type="checkbox" data-task> Falling snow (rests while you play)</label><p id="season-status" class="flight-note" role="status"></p></section>
         <section class="panel welcome-settings"><div><h2>Guides</h2><p class="flight-note">Run the welcome guide again to choose a simulator and tuning preferences.</p></div><button id="settings-welcome" class="button" data-task>Open welcome guide</button></section>
         <section class="panel app-update-panel" aria-labelledby="app-update-title"><div class="panel-heading"><div><h2 id="app-update-title">App updates</h2><p>Compare this app with the published SkyTune release.</p></div><span id="app-update-state" class="update-state">Not checked</span></div><p id="app-update-message" class="flight-note" role="status">Check for updates when you’re ready.</p><p id="app-update-detail" class="flight-note"></p><footer class="panel-footer"><p>New versions install from inside SkyTune.</p><div class="button-row"><button id="app-update-check" class="button primary" data-task>Check for updates</button><button id="app-update-install" class="button" data-task hidden>Install update</button><button id="app-update-open" class="text-button" data-task>Open release page</button><button id="app-update-github" class="text-button" data-task>GitHub releases ↗</button></div></footer><p id="app-update-progress" class="flight-note" role="status" hidden></p></section>
         <section class="panel review" aria-labelledby="support-title"><h2 id="support-title">Files and support</h2><p class="flight-note">Profiles, backups, flight tests and change history are kept in SkyTune’s AppData folder.</p><div class="support-actions"><button id="open-data" class="button" data-task>Open SkyTune data folder ↗</button><button id="export-support" class="button" data-task>Export support report</button></div><p class="flight-note">The report includes hardware, app version and a short graphics summary. File paths, user names, flight notes and AI keys are excluded. You choose where to save it.</p><p id="settings-version" class="about-version"></p></section>
-        <section class="panel" aria-labelledby="creator-credit-title"><div class="panel-heading"><div><h2 id="creator-credit-title">About &amp; creator</h2><p>SkyTune is created and maintained by <strong>Sierra Originals</strong>.</p><p class="flight-note">Copyright © 2026 Sierra Originals. All rights reserved.</p></div></div><div class="support-actions"><button id="creator-youtube" class="button" type="button" data-task>YouTube · Sierra Originals ↗</button><button id="settings-whats-new" class="button" type="button" data-task>What's new in 4.1</button></div><p class="flight-note">Tip: Press <code>Ctrl+K</code> anywhere in SkyTune to jump to any page or action.</p></section>
+        <section class="panel" aria-labelledby="creator-credit-title"><div class="panel-heading"><div><h2 id="creator-credit-title">About &amp; creator</h2><p>SkyTune is created and maintained by <strong>Sierra Originals</strong>.</p><p class="flight-note">Copyright © 2026 Sierra Originals. All rights reserved.</p></div></div><div class="support-actions"><button id="creator-youtube" class="button" type="button" data-task>YouTube · Sierra Originals ↗</button><button id="settings-whats-new" class="button" type="button" data-task>What's new in 4.1.2</button></div><p class="flight-note">Tip: Press <code>Ctrl+K</code> anywhere in SkyTune to jump to any page or action.</p></section>
       </section>
       <section id="backups" aria-labelledby="backups-title" hidden>
         <div class="intro runway"><h1 id="backups-title">Backup History</h1><p>Compare an earlier backup with your current simulator settings.</p></div>
@@ -517,8 +523,8 @@
     <p id="welcome-error" class="welcome-error" role="alert" hidden></p><footer class="welcome-footer"><button id="welcome-skip" type="button" class="text-button" data-task>Set up later</button><div class="button-row"><button id="welcome-back" type="button" class="button" data-task>Back</button><button id="welcome-next" type="button" class="button primary" data-task>Continue →</button></div></footer>
   </dialog>
   <dialog id="ai-provider-dialog" aria-labelledby="ai-provider-title"><form id="ai-provider-form">
-    <div class="panel-heading"><div><span class="eyebrow">OPTIONAL EXTERNAL AI</span><h2 id="ai-provider-title">AI provider settings</h2></div><button id="ai-provider-close" type="button" class="button" data-task>Close</button></div>
-    <p class="flight-note">When you choose external AI, your symptom, hardware and graphics summary go directly to your provider. Provider usage may incur charges. Saving settings does not send a request.</p>
+    <div class="panel-heading"><div><span class="eyebrow">OPTIONAL EXTERNAL AI</span><h2 id="ai-provider-title">Connect an AI</h2></div><button id="ai-provider-close" type="button" class="button" data-task>Close</button></div>
+    <p class="flight-note">Optional. SkyTune’s own AI always works offline. With an online provider, your description, hardware and graphics summary go directly to them, and they may charge you. With Ollama, everything stays on this PC and costs nothing.</p>
     <div class="preferences-form"><label>Provider<select id="ai-provider" data-task></select></label><label>Base URL<input id="ai-base-url" type="url" maxlength="500" placeholder="Leave empty for the provider default" data-task></label><label>Model<input id="ai-model" maxlength="100" placeholder="Leave empty for the provider default" data-task></label><label>New API key<input id="ai-new-key" type="password" maxlength="400" autocomplete="off" placeholder="Leave empty to keep the saved key" data-task></label></div>
     <p id="ai-defaults" class="flight-note"></p><p id="ai-key-state" class="flight-note" role="status"></p><p id="ai-provider-error" class="welcome-error" role="alert" hidden></p>
     <footer class="panel-footer"><button id="ai-remove-key" type="button" class="button" data-task>Remove saved key</button><button type="submit" class="button primary" data-task>Save AI settings</button></footer>
@@ -528,6 +534,7 @@
     <div class="update-dialog-brand"><img src="app.png" width="46" height="46" alt=""><div><strong>SkyTune</strong><small id="app-update-dialog-version"></small></div></div>
     <ol id="app-update-dialog-steps" class="update-dialog-steps"></ol>
     <p id="app-update-dialog-note" class="flight-note"></p>
+    <progress id="app-update-dialog-meter" class="update-meter" aria-label="Download progress" hidden></progress>
     <p id="app-update-dialog-progress" class="flight-note" role="status" hidden></p>
     <p id="app-update-dialog-error" class="welcome-error" role="alert" hidden></p>
     <footer class="panel-footer"><p id="app-update-dialog-footnote">SkyTune closes and reopens in the new version.</p><div class="button-row"><button id="app-update-dialog-cancel" type="button" class="text-button" data-task>Not now</button><button id="app-update-dialog-install" type="button" class="button primary" data-task>Install update</button></div></footer>
@@ -546,14 +553,14 @@
     <div id="quick-jump-list" class="quick-jump-list" role="listbox"></div>
   </dialog>
   <dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
-    <div class="panel-heading"><div><span class="eyebrow">SKYTUNE 4.1</span><h2 id="whats-new-title">What's new in SkyTune 4.1</h2></div><button id="whats-new-close" type="button" class="button compact" data-task>Close</button></div>
+    <div class="panel-heading"><div><span class="eyebrow">SKYTUNE 4.1.2</span><h2 id="whats-new-title">What's new in SkyTune 4.1.2</h2></div><button id="whats-new-close" type="button" class="button compact" data-task>Close</button></div>
     <div class="whats-new-grid">
-      <article><span class="eyebrow">NEW</span><h3>Clear test results</h3><p>After each comparison, SkyTune says whether the change helped, made it slower or made no clear difference.</p></article>
-      <article><span class="eyebrow">NEW</span><h3>Results over time</h3><p>See your saved tests on a graph and set a target FPS for each game on Performance.</p></article>
-      <article><span class="eyebrow">NEW IN 4.1.1</span><h3>A fresh cyan look</h3><p>Cyan highlights on a deeper navy, with a wider sidebar and matching tabs, borders and graphs on every page.</p></article>
-      <article><span class="eyebrow">NEW</span><h3>Search anywhere</h3><p>Find any page or game from the search box in the top bar.</p></article>
-      <article><span class="eyebrow">IMPROVED</span><h3>Quicker repeat tests</h3><p>SkyTune suggests a name, keeps your scene and length, and can play a sound when a recording starts and finishes.</p></article>
-      <article><span class="eyebrow">FIXED</span><h3>Graphics crash recovery</h3><p>If Windows keeps stopping the graphics process, SkyTune restarts once in a safe mode instead of closing.</p></article>
+      <article><span class="eyebrow">IMPROVED</span><h3>A smarter AI Advisor</h3><p>Describe a problem in your own words. The advisor explains its reasoning, asks what it needs to know and shows each setting before and after.</p></article>
+      <article><span class="eyebrow">NEW</span><h3>Use your own local AI</h3><p>Connect Ollama to run a model on this PC for free. Online providers are still optional.</p></article>
+      <article><span class="eyebrow">NEW LOOK</span><h3>A snowy airfield</h3><p>The Christmas look has new artwork, fairy lights and gentle snow. It is on from 1 December to 6 January, and Settings can turn it off.</p></article>
+      <article><span class="eyebrow">NEW LOOK</span><h3>A nicer overview</h3><p>New scenery on MSFS Overview, softer cards and clearer steps throughout SkyTune.</p></article>
+      <article><span class="eyebrow">IMPROVED</span><h3>Search that forgives typos</h3><p>Press Ctrl+K and type a page or a problem, such as stutter, even if the spelling is off.</p></article>
+      <article><span class="eyebrow">FIXED</span><h3>In-app updates</h3><p>SkyTune can find, download and check new versions again.</p></article>
     </div>
     <footer class="panel-footer"><p>Thanks for using SkyTune. Created by Sierra Originals.</p><div class="button-row"><button id="whats-new-ok" type="button" class="button primary" data-task>Start tuning</button></div></footer>
   </dialog>

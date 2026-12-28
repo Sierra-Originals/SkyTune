@@ -26,7 +26,64 @@ PHRASES = {  # phrase (with typos) -> expected problem id
     "problems since the update": "after_update", "after SU2 it's worse": "after_update",
 }
 
+DESCRIPTIONS = [  # everyday wording -> exactly the problems it describes
+    ('my fps is fine but it stutters on approach', 'stutter'),
+    ('no stutters, just low fps over london', 'low_fps'),
+    ('solid 60 fps but buildings pop in late', 'popin'),
+    ('sim lags badly at heathrow', 'low_fps'),
+    ('it keeps hanging for a second every few minutes', 'stutter'),
+    ('micro stutters when panning the camera', 'stutter'),
+    ('cockpit text is hard to read', 'blurry'),
+    ('displays smear and leave trails with dlss', 'blurry'),
+    ('fps drops from 60 to 20 on final', 'low_fps'),
+    ('game closes itself mid flight', 'crash'),
+    ('I get a memory error then it quits', 'crash'),
+    ("trees and buildings only show up when I'm close", 'popin'),
+    ('ground textures look like mush', 'blurry'),
+    ('not getting any crashes, just stuttering', 'stutter'),
+    ('stuttering since the new nvidia driver', 'stutter,after_update'),
+    ('first few minutes after loading are terrible then it settles', 'spawn'),
+    ('everything is a slideshow in cities', 'low_fps'),
+    ('VR is juddery and blurry', 'stutter,blurry'),
+    ('frame rate halves near clouds', 'low_fps'),
+    ('runs smooth but the runway numbers are fuzzy', 'blurry'),
+    ('my sim stuters alot at airports', 'stutter'),
+    ("it doesn't crash but freezes for seconds", 'stutter'),
+    ('out of video memory message', 'crash'),
+    ('jerky panning in vr', 'stutter'),
+    ('scenery loads in late over cities', 'popin'),
+    ('get about 25 fps at gatwick, want more', 'low_fps'),
+    ('the picture looks washed out and soft', 'blurry'),
+    ('runs like rubbish since sim update 5', 'low_fps,after_update'),
+    ('CTD on long flights', 'crash'),
+    ('poor performance in the A380', 'low_fps'),
+    ('framerate is great, image is just really soft in the cockpit', 'blurry'),
+    ('never crashes but stutters every time I turn my head', 'stutter'),
+    ('I want better fps at big airports', 'low_fps'),
+    ('trees pop up right in front of me', 'popin'),
+    ('keeps crashing to desktop on approach to LAX', 'crash'),
+    ('game was smooth last week, now it stutters', 'stutter'),
+    ('PFD text is unreadable', 'blurry'),
+    ('goes choppy when I land', 'stutter'),
+    ('only getting 18 fps in the fenix', 'low_fps'),
+    ('black screen after the driver update', 'crash,after_update'),
+    ('hitching every few seconds, frames are good otherwise', 'stutter'),
+    ('jaggies on the runway edges', 'blurry'),
+    ('really laggy over new york', 'low_fps'),
+    ('blury scenery and terible fps', 'low_fps,blurry'),
+    ('sim freezes and then closes', 'crash'),
+    ('mountains look muddy from the air', 'blurry'),
+    ('no crashes or stutters but the fps is poor', 'low_fps'),
+    ('draw distance seems tiny', 'popin'),
+    ('how do I get smooth flights without stutters', 'stutter'),
+    ('bad fps when I first spawn at the gate then it goes back to normal', 'low_fps,spawn'),
+]
+
 class Offline(unittest.TestCase):
+    def test_everyday_descriptions(self):
+        for text, expected in DESCRIPTIONS:
+            with self.subTest(text=text):
+                self.assertEqual(set(m.detect_problems(text)), set(expected.split(",")))
     def test_phrases_detected_with_typos(self):
         for ph, pid in PHRASES.items():
             self.assertIn(pid, m.detect_problems(ph), ph)
@@ -169,6 +226,12 @@ class AIMode(unittest.TestCase):
     def run_ai(self, provider="openai", **kw):
         return m.ai_diagnose("low fps in cruise", ["earlier msg"], PROFILES["mid"], HEAVY, edition="2024", key="sk-test",
                              provider=provider, base_url=self.base + ("/v1" if provider == "openai" else ""), model="test-model", **kw)
+    def test_ollama_never_receives_a_saved_key(self):
+        Mock.reply = lambda p: {"choices": [{"message": {"content": self.CONTENT}}]}
+        d = m.ai_diagnose("low fps in cruise", [], PROFILES["mid"], HEAVY, edition="2024", key="sk-saved",
+                          provider="ollama", base_url=self.base + "/v1", model="local")
+        self.assertEqual(d["source"], "ai")
+        self.assertNotIn("sk-saved", json.dumps(Mock.seen[-1][1]))
     def test_openai_compatible(self):
         Mock.reply = lambda p: {"choices": [{"message": {"content": self.CONTENT}}]}
         d = self.run_ai()

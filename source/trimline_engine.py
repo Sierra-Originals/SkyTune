@@ -44,6 +44,11 @@ def fingerprint(text):
     return sha256(text.encode("utf-8", "surrogateescape")).hexdigest()
 
 
+CAUSE_TITLES = {"CPU": "Your processor is holding things back", "GPU": "Your graphics card is holding things back",
+                "VRAM": "Your graphics card is running out of memory", "Cache": "Old cache files are getting in the way",
+                "Add-ons": "An add-on is the most likely culprit", "Loading": "The sim is still loading in"}
+
+
 @dataclass
 class SettingsReview:
     token: str
@@ -81,6 +86,7 @@ class TrimlineEngine:
         self.game_profile_review = None
         self.game_profile_id = None
         self.game_profile_item = None
+        self.app_updates = AppUpdates()  # One per session, so a download's progress is remembered.
 
     def game_library(self):
         return self.games.list()
@@ -550,22 +556,22 @@ class TrimlineEngine:
         return self.workspace.finish_tour()
 
     def app_update_status(self):
-        return AppUpdates().status()
+        return self.app_updates.status()
 
     def app_update_check(self):
-        return AppUpdates().check()
+        return self.app_updates.check()
 
     def app_update_plan(self):
-        return AppUpdates().update_plan()
+        return self.app_updates.update_plan()
 
     def app_update_download(self):
-        return AppUpdates().download_update()
+        return self.app_updates.start_download()
 
     def app_update_download_state(self):
-        return AppUpdates().download_state()
+        return self.app_updates.download_state()
 
     def app_update_install(self, launch=None):
-        return AppUpdates().install_update(launch=launch)
+        return self.app_updates.install_update(launch=launch)
 
     def ai_settings_save(self, provider, base_url="", model="", key=""):
         return trimline_ai_settings.save(provider, base_url, model, key)
@@ -802,7 +808,7 @@ class TrimlineEngine:
         FlightTests().remove(test_id)
         return True
 
-    def system_advice(self, path, goal, symptom, where, text="", readout="", when="", followup=""):
+    def system_advice(self, path, goal, symptom, where, text="", readout="", when="", followup="", ask_ai=False):
         if goal not in sim.GOALS or (symptom and symptom not in sim.PROBLEMS):
             raise ValueError("Choose a tuning goal and problem from the list.")
         if where not in ("", "airport", "city", "cruise", "everywhere"):
@@ -817,6 +823,9 @@ class TrimlineEngine:
         followup = followup[:500].strip()
         first_sample = sim.parse_overlay(report or text)
         telemetry = sim.parse_overlay(followup) if followup else first_sample
+        saved_test = None if telemetry else self.matching_test(path, before)
+        if saved_test:
+            telemetry = first_sample = {key: saved_test["metrics"][key] for key in ("fps", "main_ms", "gpu_ms", "limited") if key in saved_test["metrics"]}
         limit = telemetry.get("limited")
         mixed = limit == "Mixed"
         cleanup = advise_cleanup(text)
@@ -827,8 +836,12 @@ class TrimlineEngine:
         context["overlay"] = {} if mixed else telemetry
         prefs = sim.load_prefs()
         locked = ("aa", "fg") + (("traffic",) if prefs["traffic"] != "SkyTune decides" else ())
-        result = sim.assistant_diagnose(text, hw=self.hardware, cfg=before, goal=goal, ctx=context,
-                                        locked=locked, selected=selected)
+        diagnosis = dict(hw=self.hardware, cfg=before, goal=goal, ctx=context, locked=locked, selected=selected)
+        ai = trimline_ai_settings.connection() if ask_ai else None
+        if ai and ai["ready"]:
+            result = sim.ai_diagnose(text, edition=sim.detect_simulator_version(path, before), **ai["options"], **diagnosis)
+        else:
+            result = sim.assistant_diagnose(text, **diagnosis)
         fix_rows, fixes = [], {}
         cache_topic = cleanup.intent in (SCENERY, DISK) and not symptom and not telemetry
         if cache_topic:
@@ -850,11 +863,20 @@ class TrimlineEngine:
                 if route == "review" and not changes:
                     continue
                 fixes[fix["id"]] = changes
+                staged = sim.UserCfg(before.text())
+                sim.apply_values(staged, changes)
+                steps = [{key: row[key] for key in ("label", "before", "after")} for row in sim.diff_known_settings(before, staged)
+                         if row["path"] in changes]
+                for step in steps:
+                    if step["label"].startswith("Frame rate cap") and str(step["before"]) == "0":
+                        step["before"] = "Off"
                 fix_rows.append({"id": fix["id"], "title": fix["title"], "why": fix["why"], "cost": fix["cost"],
                                  "impact": fix["impact"], "category": category, "where":
                                  ("SkyTune AI Cleaner" if route == "cleaner" else "Update Cleaner" if route == "updates" else "Advanced tools" if route == "advanced" else "MSFS Graphics settings"),
-                                 "tool": route, "reason": STUTTERS if route == "cleaner" else ""})
-            if result["bottleneck"] == "Loading":
+                                 "tool": route, "reason": STUTTERS if route == "cleaner" else "", "steps": steps})
+            if result.get("source") == "ai" and result.get("message"):
+                summary = result["message"]
+            elif result["bottleneck"] == "Loading":
                 summary = "Wait for scenery to finish loading, then check FPS again from the same view."
             elif fix_rows:
                 summary = f"Start with “{fix_rows[0]['title']}” and test it on the same route and weather."
@@ -863,6 +885,11 @@ class TrimlineEngine:
             else:
                 summary = "No graphics changes to review yet. Add a symptom or paste a DevMode FPS sample from when it happens."
         notes = [] if cache_topic else result["notes"][:3]
+        if ask_ai and result.get("source") != "ai" and not cache_topic:
+            notes.insert(0, "Your AI provider did not answer (%s), so these are Trimline’s own suggestions."
+                         % result.get("fallback_reason", "it is not set up yet"))
+        if saved_test:
+            notes.insert(0, f"Used your saved flight test “{saved_test['name']}”, recorded with these same settings.")
         if mixed:
             notes.insert(0, "The readout includes both limit labels. Capture one sample where the problem is most noticeable.")
         elif (report or followup) and not telemetry:
@@ -889,9 +916,29 @@ class TrimlineEngine:
                   {"label": "Windows page file", "value": pc["pagefile"]},
                   {"label": "Display refresh rate", "value": f"{pc['refresh_hz']} Hz" if isinstance(pc["refresh_hz"], (int, float)) else pc["refresh_hz"]}]
         cause = None if cache_topic else result["bottleneck"]
-        return {"token": token, "summary": summary, "cause": sim.BOTTLENECK_SHORT.get(cause, ""),
+        return {"token": token, "summary": summary, "cause": CAUSE_TITLES.get(cause, ""),
                 "confidence": result["confidence"] if cause else "", "notes": notes, "checks": checks, "evidence": evidence,
+                "reasons": [] if cache_topic or not cause else result["why"][:3],
+                "problems": [] if cache_topic else result["problem_labels"],
+                "questions": [] if cache_topic else [{"slot": slot, "question": question, "options": [{"label": label, "value": value} for label, value in options]}
+                                                     for slot, question, options in result["followups"]][:2],
+                "ai": result.get("source") == "ai",
                 "measured": bool(limit == cause and limit in ("CPU", "GPU")), "comparison": comparison, "fixes": fix_rows}
+
+    @staticmethod
+    def matching_test(path, config):
+        """The newest saved flight test made with exactly the settings in use now, if it says what the limit was."""
+        current = settings_snapshot(config)
+        for row in FlightTests().list()[:20]:
+            try:
+                test = FlightTests().load(row["id"])
+            except (OSError, ValueError, TypeError):
+                continue
+            metrics = test["metrics"]
+            if test["source"] == config_id(path) and test["settings"] == current and (
+                    metrics.get("limited") or ("gpu_ms" in metrics and "main_ms" in metrics)):
+                return test
+        return None
 
     def advice_review(self, token, fix_id):
         if not self.advice or self.advice[0] != token:
@@ -1062,15 +1109,13 @@ class TrimlineEngine:
                   "bytes": sum(sizes[item] for item in ids), "local_ai": bool(inferred and reason),
                   "evidence": inferred.explanation if inferred and reason else ""}
         if ask_ai and text:
-            key, _storage = sim.load_api_key()
-            if not key:
+            ai = trimline_ai_settings.connection()
+            if not ai["ready"]:
                 result["ai"] = "No AI key is configured. Open AI settings to set up an AI provider."
             else:
-                prefs = sim.load_prefs()
                 cfg = self.load_config(path) if path else None
                 edition = sim.detect_simulator_version(path, cfg) if cfg else "unknown"
-                reply = sim.ai_diagnose(text, hw=hardware, cfg=cfg, edition=edition, key=key,
-                                        provider=prefs["ai_provider"], base_url=prefs["ai_base_url"], model=prefs["ai_model"])
+                reply = sim.ai_diagnose(text, hw=hardware, cfg=cfg, edition=edition, **ai["options"])
                 result["ai"] = (reply["message"] if reply.get("source") == "ai" else
                                 "AI could not respond. The listed caches are based on the local scan and your symptom.")
         return result

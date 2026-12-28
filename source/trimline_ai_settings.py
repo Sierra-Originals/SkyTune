@@ -11,8 +11,19 @@ def describe():
     prefs = sim.load_prefs()
     key, storage = sim.load_api_key()
     return {"provider": prefs["ai_provider"], "base_url": prefs["ai_base_url"], "model": prefs["ai_model"],
-            "has_key": bool(key), "storage": storage,
+            "has_key": bool(key), "storage": storage, "ready": connection()["ready"],
+            "label": sim.AI_PROVIDERS[prefs["ai_provider"]]["label"],
             "providers": [{"id": name, **value} for name, value in sim.AI_PROVIDERS.items()]}
+
+
+def connection():
+    """What an AI request needs. Models on this PC work without a key."""
+    prefs = sim.load_prefs()
+    provider, base_url = prefs["ai_provider"], prefs["ai_base_url"]
+    key = "" if provider == "ollama" else sim.load_api_key()[0]
+    local = sim.is_local_url(base_url or sim.AI_PROVIDERS[provider]["base_url"])
+    return {"ready": bool(key) or local,
+            "options": {"provider": provider, "base_url": base_url, "model": prefs["ai_model"], "key": key}}
 
 
 def save(provider, base_url="", model="", key=""):

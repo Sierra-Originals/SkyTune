@@ -1,9 +1,11 @@
-"""Manual release checks against SkyTune's public Flightsim.to listing."""
+"""Release checks and in-app updates from SkyTune's own GitHub releases, with the Flightsim.to listing as a backup."""
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import sys
 import re
+from threading import Lock, Thread
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -70,6 +72,7 @@ def github_release(payload):
         if best is None or version_parts(tag) > version_parts(best["version"]):
             best = {"version": str(tag).strip().lstrip("vV"), "url": installer["browser_download_url"],
                     "size": installer.get("size") if isinstance(installer.get("size"), int) else 0,
+                    "digest": installer.get("digest") if re.fullmatch(r"sha256:[0-9a-f]{64}", str(installer.get("digest"))) else "",
                     "published": row.get("published_at") if isinstance(row.get("published_at"), str) else "",
                     "page": row.get("html_url") if isinstance(row.get("html_url"), str) else GITHUB_RELEASE_PAGE}
     if best is None:
@@ -126,6 +129,20 @@ class AppUpdates:
         self.download_file = Path(sim.skytune_data_dir()) / "app-update-download.json"
         self.staged_file = Path(sim.skytune_data_dir()) / "SkyTuneSetup.exe"
         self.download = None
+        self._lock = Lock()
+
+    def _verify_staged(self, status):
+        """The waiting installer must be the published one, not a leftover from an earlier release."""
+        size, digest = status.get("installer_size") or 0, status.get("installer_digest") or ""
+        if size and self.staged_file.stat().st_size != size:
+            raise ValueError("The downloaded installer does not match the published release. Download the update again.")
+        if digest:
+            found = hashlib.sha256()
+            with open(self.staged_file, "rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    found.update(chunk)
+            if "sha256:" + found.hexdigest() != digest:
+                raise ValueError("The downloaded installer does not match the published release. Download the update again.")
 
     def install_update(self, launch=None):
         """Install a downloaded update in place by running the verified SkyTune Setup."""
@@ -135,6 +152,7 @@ class AppUpdates:
         status = self.status()
         if status.get("status") != "available":
             raise ValueError("There is no published update to install right now.")
+        self._verify_staged(status)
         target = install_target()
         if not target:
             raise ValueError("This copy of SkyTune is not a SkyTune Setup installation. Download the installer and run it yourself.")
@@ -150,22 +168,25 @@ class AppUpdates:
             launch([str(staged), "/S", "/D=" + str(target)])
         return result
 
-    def find_installer(self, latest):
-        """Look for the published Windows installer for a version. Never raises."""
+    def _fetch(self, url, accept, limit):
+        request = Request(url, headers={"Accept": accept, "User-Agent": "SkyTune/" + sim.VERSION})
+        with urlopen(request, timeout=10) as response:
+            body = response.read(limit + 1)
+        if len(body) > limit:
+            raise ValueError("The release response was too large.")
+        return json.loads(body.decode("utf-8-sig"))
+
+    def _latest(self):
+        """GitHub carries the installer, so it is asked first. Flightsim.to can still confirm a version."""
         try:
-            request = Request(GITHUB_RELEASES, headers={"Accept": "application/vnd.github+json",
-                                                        "User-Agent": "SkyTune/" + sim.VERSION})
-            with urlopen(request, timeout=10) as response:
-                body = response.read(262145)
-                if len(body) > 262144:
-                    raise ValueError("The GitHub release list was too large.")
-                release = github_release(json.loads(body.decode("utf-8-sig")))
-            if version_parts(release["version"]) >= version_parts(latest) and not _is_prerelease(release["version"]):
-                return {"installer_url": release["url"], "installer_size": release["size"],
-                        "installer_page": release["page"]}
-        except (OSError, ValueError, TypeError, RecursionError, URLError, HTTPError):
-            pass
-        return {"installer_url": "", "installer_size": 0}
+            release = github_release(self._fetch(GITHUB_RELEASES, "application/vnd.github+json", 1048576))
+            return release["version"], {"installer_url": release["url"], "installer_size": release["size"],
+                                        "installer_digest": release["digest"], "installer_page": release["page"]}
+        except (OSError, ValueError, TypeError, RecursionError) as first:
+            try:
+                return published_version(self._fetch(RELEASE_API, "application/json", 262144)), {}
+            except (OSError, ValueError, TypeError, RecursionError):
+                raise first
 
     def update_plan(self):
         """Describe the one-click in-app update without downloading anything."""
@@ -208,14 +229,13 @@ class AppUpdates:
         if isinstance(last_success, dict):
             result["last_success"] = last_success
         try:
-            request = Request(RELEASE_API, headers={"Accept": "application/json", "User-Agent": "SkyTune/" + sim.VERSION})
-            with urlopen(request, timeout=10) as response:
-                body = response.read(262145)
-                if len(body) > 262144:
-                    raise ValueError("The release response was too large.")
-                latest = published_version(json.loads(body.decode("utf-8-sig")))
+            latest, installer = self._latest()
             # A published release means an update is available, not that the app is up to date.
             result.update(latest_version=latest, **comparison(latest))
+            if result["status"] == "available":
+                result.update(installer)
+            else:
+                self.staged_file.unlink(missing_ok=True)  # A finished update no longer needs its installer.
             result["last_success"] = {"version": latest, "checked_at": result["checked_at"]}
         except HTTPError as error:
             result.update(status="unavailable", failure="rate_limit" if error.code == 429 else "service",
@@ -224,24 +244,41 @@ class AppUpdates:
             result.update(status="unavailable", failure="connection", message="Couldn’t reach the release service. Check your connection and retry, or open an official release page.")
         except (OSError, ValueError, TypeError, RecursionError):
             result.update(status="unavailable", failure="verification", message="Couldn’t verify the release response. SkyTune has not marked this app as up to date. Retry or review an official release page.")
-        if result.get("status") == "available":
-            result.update(self.find_installer(result["latest_version"]))
         write_json(self.file, result)
         return self.status()
 
+    def start_download(self):
+        """Download in the background so the app stays responsive and slow connections can finish."""
+        with self._lock:
+            if self.download and self.download["state"] == "downloading":
+                return self.download_state()
+            status = self.status()
+            if status.get("status") != "available" or not is_installer_url(status.get("installer_url", "")):
+                raise ValueError("There is no published update to download right now. Check for updates first.")
+            self.download = {"state": "downloading", "received": 0, "total": status.get("installer_size") or 0}
+        Thread(target=self._download_quietly, daemon=True).start()
+        return self.download_state()
+
+    def _download_quietly(self):
+        try:
+            self.download_update()
+        except ValueError:
+            pass  # download_state carries the message to the window.
+
     def download_update(self):
-        """Fetch the published installer once, checking its size, and report progress."""
+        """Fetch the published installer once, check its size and SHA-256, and report progress."""
         status = self.status()
         url = status.get("installer_url", "")
         if status.get("status") != "available" or not is_installer_url(url):
             raise ValueError("There is no published update to download right now. Check for updates first.")
         target = self.staged_file
         part = target.with_suffix(".exe.part")
-        expected = status.get("installer_size") or 0
-        self.download = {"state": "downloading", "url": url, "received": 0, "total": expected}
+        expected, digest = status.get("installer_size") or 0, status.get("installer_digest") or ""
+        self.download = {"state": "downloading", "received": 0, "total": expected}
         request = Request(url, headers={"Accept": "application/octet-stream", "User-Agent": "SkyTune/" + sim.VERSION})
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
+            received, found = 0, hashlib.sha256()
             with urlopen(request, timeout=30) as response, open(part, "wb") as handle:
                 total = expected or (int(response.headers.get("Content-Length", 0)) or 0)
                 while True:
@@ -249,22 +286,22 @@ class AppUpdates:
                     if not chunk:
                         break
                     handle.write(chunk)
-                    self.download["received"] += len(chunk)
-                    self.download["total"] = total
-                    if total and self.download["received"] > total:
+                    found.update(chunk)
+                    received += len(chunk)
+                    if total and received > total:
                         raise ValueError("The update download was larger than the published installer.")
-            written = part.stat().st_size
-            if expected and written != expected:
+                    self.download = {"state": "downloading", "received": received, "total": total}
+            if expected and received != expected:
                 raise ValueError("The update download did not match the published installer size.")
-            if written < 1024 * 1024:
+            if received < 1024 * 1024:
                 raise ValueError("The update download was too small to be the SkyTune installer.")
+            if digest and "sha256:" + found.hexdigest() != digest:
+                raise ValueError("The update download did not match the published installer. Nothing was installed; try again.")
             part.replace(target)
-            self.download.update(state="ready", path=str(target), total=written)
+            self.download = {"state": "ready", "received": received, "total": received}
             return {"ready": True, "version": status.get("latest_version", ""), "path": str(target),
-                    "size": written, "page": status.get("installer_page", GITHUB_RELEASE_PAGE)}
+                    "size": received, "page": status.get("installer_page", GITHUB_RELEASE_PAGE)}
         except Exception as error:  # noqa: BLE001 - the UI needs a plain message for every failure
-            part.unlink(missing_ok=True)
-            self.download["state"] = "failed"
             if isinstance(error, HTTPError):
                 message = "GitHub refused the download. Open the release page and download the installer yourself."
             elif isinstance(error, (URLError, TimeoutError, ConnectionError)):
@@ -273,6 +310,11 @@ class AppUpdates:
                 message = str(error) or "The update download could not be saved."
             else:
                 message = "The update download could not finish. Try again or use the release page."
+            self.download = {"state": "failed", "received": 0, "total": expected, "message": message}
+            try:
+                part.unlink(missing_ok=True)
+            except OSError:
+                pass
             raise ValueError(message) from error
 
     def download_state(self):

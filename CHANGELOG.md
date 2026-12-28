@@ -1,5 +1,15 @@
 # Changelog — SkyTune
 
+## v4.1.2 — 2026-12-28
+
+- Fixed in-app updates. The update check now asks GitHub first and falls back to Flightsim.to, and downloads run in the background with a progress bar. SkyTune checks the installer's size and SHA-256 before it runs. Versions 4.1.1 and older need this one update to be downloaded by hand.
+- AI Advisor understands far more ways of describing a problem, including what is not wrong, such as "no stutters, just low FPS". It now shows why it reached a conclusion, asks a follow-up question when it needs one, and lists each setting before and after.
+- The advisor uses your newest saved flight test when it was recorded with the same settings you use now.
+- Optional AI providers can now be used from the advisor. Added Ollama, which runs a model on your own PC with no key or cost. Updated the default OpenAI and Anthropic models, because the previous ones are retired or being retired.
+- New Christmas look: illustrated winter airfield, fairy lights, garland, a snowy treeline and soft falling snow. It runs from 1 December to 6 January every year. Snow has its own switch, rests while another window is in front, and stays still when animations are off.
+- New scenery on MSFS Overview, softer cards, clearer steps on Performance, and a custom highlight colour now reaches every tinted border and selection.
+- Ctrl+K search accepts typing mistakes and everyday words such as "stutter" or "snow", using Fuse.js.
+
 ## v4.1.1 — 2026-12-27
 
 - New look: cyan highlights on a deeper navy background, with a wider sidebar, on every page. Tabs, borders, selected cards and graphs now match. The green "That change helped" result and the Christmas look are unchanged.

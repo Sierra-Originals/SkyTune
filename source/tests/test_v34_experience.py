@@ -57,8 +57,8 @@ class ExperienceTests(unittest.TestCase):
 
     def test_failed_update_keeps_dated_success_without_claiming_current(self):
         service = AppUpdates()
-        body = io.BytesIO(json.dumps({'data':[{'id':117307,'version':'3.5.0'}]}).encode())
-        with patch('trimline_app_updates.urlopen', return_value=body):
+        body = json.dumps({'data':[{'id':117307,'version':'3.5.0'}]}).encode()
+        with patch('trimline_app_updates.urlopen', side_effect=lambda *_, **__: io.BytesIO(body)):
             successful = service.check()
         with patch('trimline_app_updates.urlopen', side_effect=HTTPError('https://example.invalid',429,'rate limit',{},None)):
             failed = service.check()

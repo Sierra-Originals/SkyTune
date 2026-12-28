@@ -227,6 +227,31 @@ class TrimlineTests(unittest.TestCase):
         self.assertEqual(comparison["evidence"][0]["value"], "Graphics queue (GPU)")
         self.assertEqual([row["change"] for row in comparison["comparison"]], ["+11", "-6.5 ms", "0 ms"])
 
+    def test_advisor_explains_itself_and_asks_what_is_missing(self):
+        with patch.object(sim, "windows_health_probes", return_value={}):
+            advice = self.engine.system_advice(str(self.config), "Balanced", "", "", "it stutters on approach to big airports")
+        self.assertTrue(advice["cause"] and advice["reasons"])
+        self.assertFalse(advice["ai"])
+        self.assertLessEqual(len(advice["questions"]), 2)
+        for question in advice["questions"]:
+            self.assertIn(question["slot"], ("where", "when", "symptom"))
+        fix = next(item for item in advice["fixes"] if item["tool"] == "review")
+        self.assertTrue(all(step["before"] != step["after"] for step in fix["steps"]))
+        self.assertTrue(fix["steps"])
+
+    def test_advisor_only_contacts_a_provider_when_asked_and_survives_its_failure(self):
+        ready = {"ready": True, "options": {"provider": "ollama", "base_url": "http://localhost:9/v1", "model": "local", "key": ""}}
+        args = (str(self.config), "Balanced", "low_fps", "cruise")
+        with patch.object(sim, "windows_health_probes", return_value={}), \
+                patch("trimline_engine.trimline_ai_settings.connection", return_value=ready):
+            with patch.object(sim, "ai_diagnose") as ask:
+                self.engine.system_advice(*args)
+            ask.assert_not_called()
+            advice = self.engine.system_advice(*args, ask_ai=True)
+        self.assertFalse(advice["ai"])
+        self.assertTrue(advice["fixes"])
+        self.assertIn("did not answer", advice["notes"][0])
+
     def test_local_ai_handles_paraphrases_without_recommending_cleanup_for_unrelated_fps(self):
         checks = {"My SSD has almost no space left": DISK,
                   "Custom terminal no longer appears after I updated the airport": SCENERY,
