@@ -2,7 +2,7 @@
 
 A Windows game library, measured performance tests and NVIDIA game-profile controls, with dedicated graphics and maintenance tools for Microsoft Flight Simulator 2020/2024. Created by **Sierra Originals**, powered by **Trimline Engine**.
 
-[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sammy-avgeek.my.canva.site/skytune) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/@Sierra-Originals)
+[Download SkyTune](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) · [Website](https://sierra-originals.github.io/SkyTune/) · [Flightsim.to](https://flightsim.to/addon/117307/sky-tune) · [YouTube](https://www.youtube.com/@Sierra-Originals)
 
 ## Install or update
 
