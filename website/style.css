@@ -105,6 +105,15 @@ details p { max-width: 38em; padding: 0 2px 24px; color: var(--ink-soft); }
 .foot nav { display: flex; flex-wrap: wrap; gap: 6px 26px; }
 .legal { flex-basis: 100%; max-width: 62em; color: #a9bfcb; font-size: 14px; }
 
+.page-top { position: static; background: var(--night); }
+.policy { padding-top: 76px; }
+.policy h1 { font-size: clamp(42px, 5.4vw, 68px); }
+.policy h2 { margin-top: 58px; max-width: none; font-size: 34px; }
+.policy h3 { margin-top: 28px; font-size: 23px; }
+.policy p:not(.intro), .policy ul { max-width: 40em; margin: 12px 0 0; }
+.policy ul { padding-left: 22px; }
+.policy code { font-size: .92em; }
+
 @media (max-width: 1240px) { .scene .plane { transform: translate(770px, 40px) rotate(9deg); } }
 @media (max-width: 960px) {
   /* The control sits under the scene here, so it never covers the ridge it changes. */
