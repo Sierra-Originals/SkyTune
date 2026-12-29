@@ -46,22 +46,22 @@
     <legend>Frame times over a flight</legend>
     <div class="switch"><label><input type="radio" name="ridge" value="before" checked><span>Stuttering</span></label>
     <label><input type="radio" name="ridge" value="after"><span>Steady</span></label></div>
-    <p>The mountains work like a frame-time graph: each sharp peak is a stutter. Drawn as an illustration, not a benchmark.</p>
+    <p>Read the mountains as a frame-time graph. Every sharp peak is a stutter. It's a drawing, so don't take it as a benchmark.</p>
   </fieldset>
 </section>
 
 <section class="how" id="how" aria-labelledby="how-title">
   <div class="wrap">
     <h2 id="how-title">Measure, change one thing, measure again</h2>
-    <p class="intro">Copying someone else’s settings is a guess. SkyTune helps you test on your own PC, over the same route, so you know what each option costs you.</p>
+    <p class="intro">Someone else's settings were tuned for someone else's PC. Fly the same route twice on yours, once before the change and once after, and SkyTune shows you what that option costs in FPS.</p>
     <div class="loop">
       <ol>
         <li><h3>Record a flight</h3><p>Capture 30, 60 or 90 seconds. SkyTune saves your average FPS, 1% low and frame times.</p></li>
         <li><h3>Change one setting</h3><p>Take a suggestion or choose your own, and look over the change before you apply it.</p></li>
-        <li><h3>Fly it again</h3><p>SkyTune compares both recordings and says in plain words whether the change helped.</p></li>
+        <li><h3>Fly it again</h3><p>SkyTune compares the two recordings and tells you if the change helped, hurt or made no clear difference.</p></li>
       </ol>
       <figure>
-        <img src="img/performance.webp" width="1784" height="1344" alt="SkyTune’s Performance page comparing two recordings, with the message That change helped and the average and 1% low FPS before and after.">
+        <img src="img/performance.webp" width="1784" height="1344" alt="SkyTune's Performance page comparing two recordings, with the message That change helped and the average and 1% low FPS before and after.">
         <figcaption>The Performance page, shown with sample data.</figcaption>
       </figure>
     </div>
@@ -70,33 +70,33 @@
 
 <section class="tools" id="tools" aria-labelledby="tools-title">
   <div class="wrap">
-    <h2 id="tools-title">Built around the way you fly</h2>
+    <h2 id="tools-title">What's in the app</h2>
 
     <article class="feature advisor">
       <div>
-        <h3>Tell the advisor what’s wrong</h3>
-        <p class="quote">“Fine in cruise, but it stutters on approach to big airports”</p>
-        <p>Describe the problem in your own words. The advisor explains the likely cause, then ranks fixes and shows each setting before and after.</p>
-        <p>It runs on your PC. You can connect Ollama or an online AI if you want one.</p>
+        <h3>Tell the advisor what's wrong</h3>
+        <p class="quote">"Fine in cruise, but it stutters on approach to big airports"</p>
+        <p>Describe the problem in your own words. The advisor names the likely cause and ranks the fixes. You see each setting before and after.</p>
+        <p>It runs on your PC and doesn't need an account. If you'd rather use Ollama or an online AI, you can connect one.</p>
       </div>
-      <img src="img/advisor.webp" width="1736" height="1010" loading="lazy" alt="AI Advisor naming the processor as the likely cause and suggesting less AI traffic, with each setting’s change from Medium to Low.">
+      <img src="img/advisor.webp" width="1736" height="1010" loading="lazy" alt="AI Advisor naming the processor as the likely cause and suggesting less AI traffic, with each setting's change from Medium to Low.">
     </article>
 
     <article class="feature optimiser">
-      <img src="img/optimiser.webp" width="1736" height="960" loading="lazy" alt="Optimiser showing the PC’s graphics card, processor and memory beside three tuning goals: Best visuals, Balanced, and Smooth and steady.">
+      <img src="img/optimiser.webp" width="1736" height="960" loading="lazy" alt="Optimiser showing the PC's graphics card, processor and memory beside three tuning goals: Best visuals, Balanced, and Smooth and steady.">
       <div>
         <h3>Start from your own hardware</h3>
-        <p>The Optimiser reads your graphics card, processor and memory. Choose best visuals, balanced or smooth, say what kind of flying you’re doing, and it recommends MSFS settings to match.</p>
+        <p>The Optimiser reads your graphics card, processor and memory. Choose best visuals, balanced or smooth, say what kind of flying you're doing, and it recommends MSFS settings to match.</p>
         <p>DLSS, frame generation and VR settings are here too.</p>
       </div>
     </article>
 
-    <h3 class="more-title">Also in the app</h3>
+    <h3 class="more-title">The rest of the tools</h3>
     <dl class="more">
-      <div><dt>Update Cleaner</dt><dd>Clear old caches after a sim update, and set Community add-ons aside to find one that causes trouble.</dd></div>
+      <div><dt>Update Cleaner</dt><dd>Clear old caches after a sim update. If an add-on is causing trouble, set your Community add-ons aside to find out which.</dd></div>
       <div><dt>Graphics profiles</dt><dd>Save separate setups for airliners, bush flying or VR, and switch between them.</dd></div>
       <div><dt>NVIDIA control</dt><dd>Change driver settings for one game on supported cards, without touching your global settings.</dd></div>
-      <div><dt>Flight tests and journal</dt><dd>Keep notes and recordings together, so you remember what you changed and why.</dd></div>
+      <div><dt>Flight tests and journal</dt><dd>Keep your notes next to your recordings. In a month you won't remember why you turned clouds down.</dd></div>
       <div><dt>Bottleneck finder</dt><dd>See whether your processor or graphics card is likely to be the limit.</dd></div>
       <div><dt>Game Library</dt><dd>Measure your other Windows games too. SkyTune finds Steam, Epic and GOG installs.</dd></div>
     </dl>
@@ -107,8 +107,8 @@
   <div class="wrap split">
     <h2 id="control-title">You approve every change</h2>
     <div>
-      <p>SkyTune shows you what will change before it writes anything. It backs up your graphics settings each time, so you can undo a change or go back to an earlier setup.</p>
-      <p>Clearing a cache can’t be undone, but MSFS rebuilds it. SkyTune tells you what will be removed first.</p>
+      <p>SkyTune shows you the change before it writes anything, and backs up your graphics settings each time. Don't like it? Undo it, or go back to an earlier setup.</p>
+      <p>Clearing a cache can't be undone, but MSFS rebuilds it. SkyTune lists what it will remove before it starts.</p>
     </div>
   </div>
 </section>
@@ -117,11 +117,11 @@
   <div class="wrap split">
     <h2 id="questions-title">Questions</h2>
     <div>
-      <details><summary>How much FPS will I gain?</summary><p>It depends on your PC, your add-ons and where you fly, so SkyTune doesn’t promise a number. It measures your result instead.</p></details>
+      <details><summary>How much FPS will I gain?</summary><p>Nobody can tell you that honestly before you try it. It depends on your PC, your add-ons and where you fly. SkyTune measures what you got.</p></details>
       <details><summary>Which versions of MSFS does it work with?</summary><p>MSFS 2020 and MSFS 2024, from Steam or the Microsoft Store and Xbox app.</p></details>
-      <details><summary>Why might Windows warn me about the installer?</summary><p>The installer isn’t code-signed, so Windows may say the publisher is unknown. Only download it from this page, our GitHub releases or Flightsim.to. GitHub lists a SHA-256 checksum with each release if you want to check the file.</p></details>
+      <details><summary>Why might Windows warn me about the installer?</summary><p>The installer isn't code-signed, so Windows may say the publisher is unknown. Only download it from this page, our GitHub releases or Flightsim.to. GitHub lists a SHA-256 checksum with each release if you want to check the file.</p></details>
       <details><summary>Does it send my data anywhere?</summary><p>Your settings, recordings and notes stay on your PC, and the built-in advisor runs there too. If you choose an online AI provider, SkyTune sends it your question with a summary of your graphics settings and hardware. It also checks for updates when it opens, which you can turn off. <a href="privacy.html">Read the privacy policy</a>.</p></details>
-      <details><summary>Do I need an NVIDIA card?</summary><p>No. The NVIDIA driver controls need a supported NVIDIA card, but the MSFS tools don’t.</p></details>
+      <details><summary>Do I need an NVIDIA card?</summary><p>No. The NVIDIA driver controls need a supported NVIDIA card, but the MSFS tools don't.</p></details>
       <details><summary>Will it work with every game?</summary><p>You can add any Windows game. Recording supports DirectX 9, 11 and 12, though some protected games block it.</p></details>
     </div>
   </div>
@@ -129,8 +129,8 @@
 
 <section class="download" id="download" aria-labelledby="download-title">
   <div class="wrap">
-    <h2 id="download-title">Ready for your next flight?</h2>
-    <p class="lead">Run the installer, pick your simulator and record your first baseline.</p>
+    <h2 id="download-title">Get SkyTune</h2>
+    <p class="lead">Run the installer and pick your simulator. Then record a flight before you change anything, so you have something to compare against.</p>
     <div class="actions">
       <a class="button" href="https://github.com/Sierra-Originals/SkyTune/releases/latest/download/SkyTuneSetup.exe">Download for Windows</a>
       <a class="plain" href="https://flightsim.to/addon/117307/sky-tune">Get it on Flightsim.to</a>
@@ -150,7 +150,7 @@
       <a href="privacy.html">Privacy</a>
       <a href="https://github.com/Sierra-Originals/SkyTune/blob/main/source/wizard/assets/TERMS.txt">Terms</a>
     </nav>
-    <p class="legal">This site uses no cookies or tracking. SkyTune is independent and isn’t affiliated with or endorsed by Microsoft, Asobo Studio or NVIDIA. Their names and trademarks belong to them.</p>
+    <p class="legal">This site uses no cookies or tracking. SkyTune is independent and isn't affiliated with or endorsed by Microsoft, Asobo Studio or NVIDIA. Their names and trademarks belong to them.</p>
   </div>
 </footer>
 </body>
