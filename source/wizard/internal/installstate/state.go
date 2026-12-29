@@ -16,12 +16,13 @@ const (
 )
 
 type Manifest struct {
-	App     string   `json:"app"`
-	Version string   `json:"version"`
-	Terms   string   `json:"terms_version,omitempty"`
-	ID      string   `json:"install_id,omitempty"`
-	Files   []string `json:"files,omitempty"`
-	SizeKB  uint64   `json:"size_kb,omitempty"`
+	App      string   `json:"app"`
+	Version  string   `json:"version"`
+	Terms    string   `json:"terms_version,omitempty"`
+	Language string   `json:"language,omitempty"`
+	ID       string   `json:"install_id,omitempty"`
+	Files    []string `json:"files,omitempty"`
+	SizeKB   uint64   `json:"size_kb,omitempty"`
 }
 
 func Read(folder string) (Manifest, error) {

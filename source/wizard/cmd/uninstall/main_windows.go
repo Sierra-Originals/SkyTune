@@ -17,11 +17,15 @@ import (
 
 	"golang.org/x/sys/windows"
 	"skytune.local/setup/internal/installstate"
+	"skytune.local/setup/internal/lang"
 )
+
+// words is the language chosen during setup, or the Windows language.
+var words = lang.Pick(lang.System())
 
 func messageBox(text string, flags uintptr) uintptr {
 	contents, _ := windows.UTF16PtrFromString(text)
-	title, _ := windows.UTF16PtrFromString("SkyTune Uninstall")
+	title, _ := windows.UTF16PtrFromString(words.UninstallTitle)
 	button, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("MessageBoxW").Call(
 		0, uintptr(unsafe.Pointer(contents)), uintptr(unsafe.Pointer(title)), flags)
 	return button
@@ -36,7 +40,7 @@ func main() {
 	if err := run(args, quiet); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		if !quiet {
-			messageBox("SkyTune couldn’t finish uninstalling.\n\n"+err.Error(), 0x10)
+			messageBox(words.UninstallFailed+"\n\n"+err.Error(), 0x10)
 		}
 		os.Exit(1)
 	}
@@ -55,6 +59,9 @@ func run(args []string, quiet bool) error {
 		if err != nil || pid == 0 {
 			return errors.New("invalid uninstall process")
 		}
+		if manifest, err := installstate.Read(args[1]); err == nil {
+			words = lang.Pick(manifest.Language, lang.System())
+		}
 		if err := waitForExit(uint32(pid)); err != nil {
 			return err
 		}
@@ -62,7 +69,7 @@ func run(args []string, quiet bool) error {
 			return err
 		}
 		if !quiet {
-			messageBox("SkyTune was removed. Your profiles, flight tests, and simulator backups are kept.", 0x40)
+			messageBox(words.UninstallDone, 0x40)
 		}
 		return nil
 	}
@@ -77,13 +84,14 @@ func run(args []string, quiet bool) error {
 	if err != nil {
 		return err
 	}
+	words = lang.Pick(manifest.Language, lang.System())
 	if _, err := installstate.ManagedFiles(manifest); err != nil {
 		return err
 	}
 	if err := installstate.Verify(folder, manifest); err != nil {
 		return err
 	}
-	if !quiet && messageBox("Uninstall SkyTune from this Windows account?\n\nClose SkyTune and Advanced tools before continuing. Your saved profiles, flight tests, and simulator backups are kept.", 0x124) != 6 {
+	if !quiet && messageBox(words.UninstallAsk, 0x124) != 6 {
 		return nil
 	}
 	return startWorker(executable, folder, manifest.ID, quiet)
@@ -180,7 +188,7 @@ func uninstall(folder, expectedID string) error {
 			dirs[dir] = true
 		}
 		if err := removeFile(root, file); err != nil {
-			return fmt.Errorf("close SkyTune and Advanced tools, then try again: %w", err)
+			return fmt.Errorf("%s\n\n%w", words.FilesInUse, err)
 		}
 	}
 	if err := removeShortcuts(folder); err != nil {

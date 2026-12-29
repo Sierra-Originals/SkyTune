@@ -100,11 +100,11 @@ func closeSkyTune(target string, prompt bool, hwnd uintptr) error {
 		return nil
 	}
 	if prompt {
-		text, _ := windows.UTF16PtrFromString("SkyTune is running. Close it and continue with setup?")
-		title, _ := windows.UTF16PtrFromString("SkyTune Setup")
+		text, _ := windows.UTF16PtrFromString(words.RunningPrompt)
+		title, _ := windows.UTF16PtrFromString(words.WindowTitle)
 		result, _, _ := procMessageBoxW.Call(hwnd, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), 0x31)
 		if result != 1 {
-			return errors.New("SkyTune is still running. Close it and run setup again.")
+			return errors.New(words.StillRunning)
 		}
 	}
 	for _, pid := range pids {
@@ -118,7 +118,7 @@ func closeSkyTune(target string, prompt bool, hwnd uintptr) error {
 		time.Sleep(150 * time.Millisecond)
 	}
 	if !prompt {
-		return errors.New("SkyTune is still running. Close it and run setup again.")
+		return errors.New(words.StillRunning)
 	}
 	for _, pid := range skyTuneProcesses(target) {
 		if handle, err := windows.OpenProcess(windows.PROCESS_TERMINATE, false, pid); err == nil {
@@ -128,12 +128,13 @@ func closeSkyTune(target string, prompt bool, hwnd uintptr) error {
 	}
 	time.Sleep(300 * time.Millisecond)
 	if len(skyTuneProcesses(target)) != 0 {
-		return errors.New("SkyTune is still running. Close it and run setup again.")
+		return errors.New(words.StillRunning)
 	}
 	return nil
 }
 
-func checkSpace(target string) error {
+// freeSpace reports the drive a folder is on and the space the user can still use there.
+func freeSpace(target string) (string, uint64, bool) {
 	probe := filepath.Clean(target)
 	for {
 		if _, err := os.Stat(probe); err == nil {
@@ -147,19 +148,23 @@ func checkSpace(target string) error {
 	}
 	volume := filepath.VolumeName(probe)
 	if volume == "" {
-		return nil
+		return "", 0, false
 	}
 	pointer, err := windows.UTF16PtrFromString(volume + string(os.PathSeparator))
 	if err != nil {
-		return nil
+		return "", 0, false
 	}
 	var available, total, free uint64
 	if err := windows.GetDiskFreeSpaceEx(pointer, &available, &total, &free); err != nil {
-		return nil
+		return "", 0, false
 	}
+	return volume, available, true
+}
+
+func checkSpace(target string) error {
 	const required = 700 * 1024 * 1024
-	if available < required {
-		return fmt.Errorf("SkyTune needs about 700 MB free on %s. Free some space and try again.", volume)
+	if volume, available, ok := freeSpace(target); ok && available < required {
+		return fmt.Errorf(words.NoSpace, volume)
 	}
 	return nil
 }

@@ -31,14 +31,29 @@ func appPackage(t *testing.T, version string, extra ...string) []byte {
 	return content.Bytes()
 }
 
-func TestSetupArgumentsParseSilentFlags(t *testing.T) {
-	silent, location, relaunch := setupArguments([]string{"/S", `/D=C:\Games\SkyTune`, "/R"}, "fallback")
-	if !silent || location != `C:\Games\SkyTune` || !relaunch {
-		t.Fatalf("unexpected arguments: %v %q %v", silent, location, relaunch)
+func TestSetupArgumentsParseFlags(t *testing.T) {
+	got := setupArguments([]string{"/S", `/D=C:\Games\SkyTune`, "/R", "/lang=de-AT"}, "fallback")
+	if want := (setupOptions{silent: true, relaunch: true, location: `C:\Games\SkyTune`, language: "de-AT"}); got != want {
+		t.Fatalf("unexpected arguments: %+v", got)
 	}
-	silent, location, relaunch = setupArguments(nil, "fallback")
-	if silent || location != "fallback" || relaunch {
-		t.Fatalf("unexpected defaults: %v %q %v", silent, location, relaunch)
+	if got := setupArguments(nil, "fallback"); got != (setupOptions{location: "fallback"}) {
+		t.Fatalf("unexpected defaults: %+v", got)
+	}
+}
+
+func TestLanguageOrder(t *testing.T) {
+	defer useLanguage(words)
+	folder := t.TempDir()
+	if _, err := installstate.Write(folder, installstate.Manifest{App: "SkyTune", Version: "1", Language: "fr"}); err != nil {
+		t.Fatal(err)
+	}
+	chooseLanguage("", folder)
+	if words.Code != "fr" || release.Language != "fr" {
+		t.Fatalf("setup should reuse the last language, got %s", words.Code)
+	}
+	chooseLanguage("nl", folder)
+	if words.Code != "nl" {
+		t.Fatalf("/LANG should win, got %s", words.Code)
 	}
 }
 

@@ -52,6 +52,23 @@ func writeText(dc, font uintptr, text string, bounds rect, color, flags uintptr)
 	selectObject.Call(dc, previous)
 }
 
+// textWidth measures one line of text in unscaled pixels.
+func (w *setupWindow) textWidth(font uintptr, text string) int {
+	bounds := w.measure(font, text, 0, 0x20)
+	return int(float64(bounds.right)/w.scale + 0.999)
+}
+
+// measure returns the space DrawText needs, wrapping at width when it is given.
+func (w *setupWindow) measure(font uintptr, text string, width int32, flags uintptr) rect {
+	dc, _, _ := user32.NewProc("GetDC").Call(0)
+	defer user32.NewProc("ReleaseDC").Call(0, dc)
+	previous, _, _ := selectObject.Call(dc, font)
+	defer selectObject.Call(dc, previous)
+	bounds := rect{right: width}
+	drawText.Call(dc, uintptr(unsafe.Pointer(utf16(text))), ^uintptr(0), uintptr(unsafe.Pointer(&bounds)), flags|0x0400)
+	return bounds
+}
+
 func (w *setupWindow) area(left, top, right, bottom int) rect {
 	return rect{int32(w.px(left)), int32(w.px(top)), int32(w.px(right)), int32(w.px(bottom))}
 }
@@ -72,7 +89,7 @@ func (w *setupWindow) drawBackground(hwnd, dc uintptr) {
 	fillRect.Call(dc, uintptr(unsafe.Pointer(&client)), w.brush)
 	user32.NewProc("DrawIconEx").Call(dc, w.px(28), w.px(22), w.icon, w.px(30), w.px(30), 0, 0, 3)
 	writeText(dc, w.brand, "SkyTune", w.area(70, 17, 174, 55), colorText, 0x24)
-	writeText(dc, w.normal, "Setup", w.area(175, 20, 255, 54), colorMuted, 0x24)
+	writeText(dc, w.normal, words.Setup, w.area(175, 20, 390, 54), colorMuted, 0x24)
 	solid(dc, w.area(28, 74, 592, 75), colorBorder)
 	if w.busy || w.page == pageComplete {
 		rounded(dc, w.area(28, 184, 592, 192), colorCard, colorCard, w.px(6))
@@ -80,8 +97,13 @@ func (w *setupWindow) drawBackground(hwnd, dc uintptr) {
 			rounded(dc, w.area(28, 184, 28+564*min(w.percent, 100)/100, 192), colorAccent, colorAccent, w.px(6))
 		}
 	} else {
-		rounded(dc, w.area(28, 222, 592, 416), colorCard, colorBorder, w.px(12))
-		rounded(dc, w.area(28, 636, 478, 676), colorCard, colorBorder, w.px(10))
+		pathTop := 594
+		if w.compact {
+			pathTop = 226
+		} else {
+			rounded(dc, w.area(28, 206, 592, 400), colorCard, colorBorder, w.px(12))
+		}
+		rounded(dc, w.area(28, pathTop, 582-w.pickWidth(), pathTop+40), colorCard, colorBorder, w.px(10))
 	}
 }
 
@@ -107,6 +129,8 @@ func (w *setupWindow) paintControl(item *drawItem) {
 	font := w.normal
 	if item.id == idClose {
 		text, font = "×", w.title
+	} else if item.id == idLanguage {
+		font = w.small
 	}
 	writeText(item.dc, font, text, item.bounds, foreground, 0x25)
 	if item.state&0x10 != 0 {

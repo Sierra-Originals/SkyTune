@@ -1,0 +1,13 @@
+Gebruiksvoorwaarden van SkyTune · v2.0
+
+Copyright © 2026 Sierra Originals. Alle rechten voorbehouden.
+
+SkyTune is een gratis Windows-programma voor gameprestaties met extra grafische hulpmiddelen voor Microsoft Flight Simulator 2020 en 2024, gemaakt door Sierra Originals. YouTube: https://www.youtube.com/@SkyTuneMSFS. Microsoft, Asobo Studio en de makers van hulpmiddelen en voorinstellingen van derden behouden hun eigen rechten.
+
+Controleer wijzigingen in instellingen en cache voordat je ze bevestigt. Sluit de betreffende game voordat je instellingen toepast of terugzet. Bewaar een kopie van instellingen of bestanden die je nodig hebt. De simulator kan gewiste cachegegevens opnieuw opbouwen of downloaden.
+
+De ingebouwde AI draait lokaal. Als je ervoor kiest een externe AI-aanbieder te raadplegen, stuurt SkyTune je invoer en een samenvatting van je graphics en hardware naar die aanbieder. De voorwaarden en kosten van die aanbieder kunnen van toepassing zijn.
+
+SkyTune bewaart profielen en vluchttests op deze pc. Controleer de notities voordat je een geëxporteerd profiel deelt.
+
+SkyTune wordt geleverd zoals het is. De resultaten hangen af van je hardware, de simulatorversie en je add-ons. Deze voorwaarden beperken geen rechten die je hebt volgens het toepasselijke recht.

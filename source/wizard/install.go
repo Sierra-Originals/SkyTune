@@ -9,29 +9,47 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sys/windows"
 	"skytune.local/setup/internal/installstate"
+	"skytune.local/setup/internal/lang"
 )
 
 const installMarker = installstate.Marker
 
 type installResult struct {
-	executable string
-	previous   string
-	shortcut   string
+	executable      string
+	previous        string
+	missingShortcut bool
 }
 
 var release = installstate.Manifest{App: "SkyTune", Version: "4.1.2", Terms: "2.0"}
 
+// words is the language setup is shown in.
+var words = lang.Pick("en")
+
+// packageSize is the space the unpacked app needs.
+var packageSize = sync.OnceValue(func() uint64 {
+	archive, err := zip.NewReader(bytes.NewReader(packageZIP), int64(len(packageZIP)))
+	if err != nil {
+		return 0
+	}
+	var total uint64
+	for _, item := range archive.File {
+		total += item.UncompressedSize64
+	}
+	return total
+})
+
 func installTarget(raw string) (string, error) {
 	if !filepath.IsAbs(raw) {
-		return "", errors.New("Choose a full path to a folder in which to install SkyTune.")
+		return "", errors.New(words.NeedFullPath)
 	}
 	target := filepath.Clean(raw)
 	if target == filepath.Dir(target) {
-		return "", errors.New("Choose a folder below the drive root.")
+		return "", errors.New(words.NeedSubfolder)
 	}
 	info, err := os.Lstat(target)
 	if os.IsNotExist(err) {
@@ -41,14 +59,14 @@ func installTarget(raw string) (string, error) {
 		return "", err
 	}
 	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return "", errors.New("Choose a regular installation folder.")
+		return "", errors.New(words.NeedPlainFolder)
 	}
 	entries, err := os.ReadDir(target)
 	if err != nil || len(entries) == 0 {
 		return target, err
 	}
 	if _, err := installstate.Read(target); err != nil {
-		return "", errors.New("Choose an empty folder or an installation managed by SkyTune Setup.")
+		return "", errors.New(words.NeedEmptyFolder)
 	}
 	return target, nil
 }
@@ -187,7 +205,7 @@ func install(payload []byte, requested string, progress func(int), register func
 		} else {
 			result.previous = target + ".previous-" + time.Now().Format("20060102-150405.000000")
 			if err := renameInstall(target, result.previous); err != nil {
-				return installResult{}, errors.New("Windows is using the current installation. Close SkyTune and Advanced tools, then try again.")
+				return installResult{}, errors.New(words.FilesInUse)
 			}
 		}
 	} else if !os.IsNotExist(err) {
@@ -199,7 +217,7 @@ func install(payload []byte, requested string, progress func(int), register func
 				return installResult{}, fmt.Errorf("install failed: %w. Your previous install is at %s (restore failed: %v)", err, result.previous, recovery)
 			}
 		}
-		return installResult{}, errors.New("Windows could not place the new SkyTune files in the selected folder. Close SkyTune and any window open in that folder, then try again.")
+		return installResult{}, errors.New(words.FolderBlocked)
 	}
 	if register != nil {
 		if err := register(target, manifest); err != nil {

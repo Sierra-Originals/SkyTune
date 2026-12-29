@@ -6,7 +6,7 @@ A Windows game library, measured performance tests and NVIDIA game-profile contr
 
 ## Install or update
 
-Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) and run it directly. If downloading the Windows ZIP from Flightsim.to, extract it first and run **SkyTuneSetup.exe**. Review the terms, choose shortcuts and install. To upgrade, choose your existing SkyTune installation folder. Setup includes the Electron app, Python Trimline backend and SkyTune Capture recorder. No renderer download is required. The Windows installer is unsigned.
+Download **SkyTuneSetup.exe** from the [latest GitHub release](https://github.com/Sammy-Avgeek/SkyTune/releases/latest) and run it directly. If downloading the Windows ZIP from Flightsim.to, extract it first and run **SkyTuneSetup.exe**. Review the terms, choose shortcuts and install. Setup is in English, German, French, Italian, Spanish, Brazilian Portuguese and Dutch, and starts in your Windows language. To upgrade, choose your existing SkyTune installation folder. Setup includes the Electron app, Python Trimline backend and SkyTune Capture recorder. No renderer download is required. The Windows installer is unsigned.
 
 Your library, settings notes, benchmarks and recovery records stay in AppData. SkyTune appears in Windows Settings → Apps → Installed apps.
 

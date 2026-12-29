@@ -13,14 +13,13 @@ import (
 	"time"
 	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"skytune.local/setup/internal/installstate"
+	"skytune.local/setup/internal/lang"
 )
 
 //go:embed payload/SkyTune.zip
 var packageZIP []byte
-
-//go:embed assets/TERMS.txt
-var terms string
 
 const (
 	idNext      = 1
@@ -32,6 +31,7 @@ const (
 	idDesktop   = 106
 	idAgreement = 107
 	idClose     = 108
+	idLanguage  = 109
 
 	pageComplete = 1
 
@@ -135,9 +135,10 @@ type completion struct {
 }
 
 type setupWindow struct {
+	compact                             bool
 	scrolledTerms                       bool
-	readHint                            uintptr
-	heading, locationInfo               uintptr
+	readHint, pathText                  uintptr
+	heading, locationInfo, spaceInfo    uintptr
 	hwnd, instance, brush, editBrush    uintptr
 	normal, title, small, brand         uintptr
 	icon                                uintptr
@@ -169,34 +170,57 @@ func main() {
 	ole32.NewProc("CoInitializeEx").Call(0, 2)
 	defer ole32.NewProc("CoUninitialize").Call()
 	user32.NewProc("SetProcessDPIAware").Call()
+	useDarkMenus()
 	root, err := os.UserCacheDir()
 	if err != nil {
 		box.Call(0, uintptr(unsafe.Pointer(utf16("Could not find your Windows application folder."))),
-			uintptr(unsafe.Pointer(utf16("SkyTune Setup"))), 0x10)
+			uintptr(unsafe.Pointer(utf16(words.WindowTitle))), 0x10)
 		return
 	}
-	location := filepath.Join(root, "Programs", "SkyTune")
-	if silent, target, relaunch := setupArguments(os.Args[1:], location); silent {
-		os.Exit(runSilent(target, relaunch))
+	options := setupArguments(os.Args[1:], filepath.Join(root, "Programs", "SkyTune"))
+	chooseLanguage(options.language, options.location)
+	if options.silent {
+		os.Exit(runSilent(options.location, options.relaunch))
 	}
-	current = &setupWindow{location: location, createShortcut: true,
+	current = &setupWindow{location: options.location, createShortcut: true,
 		done: make(chan completion, 1)}
 	current.run()
 }
 
-func setupArguments(args []string, defaultLocation string) (bool, string, bool) {
-	silent, location, relaunch := false, defaultLocation, false
+type setupOptions struct {
+	silent, relaunch   bool
+	location, language string
+}
+
+func setupArguments(args []string, defaultLocation string) setupOptions {
+	options := setupOptions{location: defaultLocation}
 	for _, arg := range args {
 		switch {
 		case strings.EqualFold(arg, "/S"):
-			silent = true
+			options.silent = true
 		case strings.EqualFold(arg, "/R"):
-			relaunch = true
+			options.relaunch = true
 		case len(arg) > 3 && strings.EqualFold(arg[:3], "/D="):
-			location = strings.Trim(arg[3:], `"`)
+			options.location = strings.Trim(arg[3:], `"`)
+		case len(arg) > 6 && strings.EqualFold(arg[:6], "/LANG="):
+			options.language = strings.Trim(arg[6:], `"`)
 		}
 	}
-	return silent, location, relaunch
+	return options
+}
+
+// chooseLanguage uses the language asked for, then the one picked last time, then the Windows language.
+func chooseLanguage(requested, location string) {
+	previous := ""
+	if installed, err := installstate.Read(location); err == nil {
+		previous = installed.Language
+	}
+	useLanguage(lang.Pick(requested, previous, lang.System()))
+}
+
+func useLanguage(language *lang.Strings) {
+	words = language
+	release.Language = language.Code
 }
 
 func runSilent(location string, relaunch bool) int {
@@ -284,7 +308,7 @@ func (w *setupWindow) run() {
 	width, height := int(w.px(620)), int(w.px(740))
 	x := int(work.left) + (int(work.right-work.left)-width)/2
 	y := int(work.top) + (int(work.bottom-work.top)-height)/2
-	w.hwnd, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class.class)), uintptr(unsafe.Pointer(utf16("SkyTune Setup"))), 0x82880000,
+	w.hwnd, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class.class)), uintptr(unsafe.Pointer(utf16(words.WindowTitle))), 0x82880000,
 		uintptr(x), uintptr(y), uintptr(width), uintptr(height), 0, 0, w.instance, 0)
 	if w.hwnd == 0 {
 		w.alert("Could not open the SkyTune setup window.")
@@ -330,7 +354,7 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 	case 0x0084: // Drag the window by its header, excluding the close control.
 		position := point{x: int32(int16(lParam & 0xffff)), y: int32(int16(lParam >> 16))}
 		user32.NewProc("ScreenToClient").Call(hwnd, uintptr(unsafe.Pointer(&position)))
-		if position.y >= 0 && position.y < int32(current.px(72)) && position.x < int32(current.px(552)) {
+		if position.y >= 0 && position.y < int32(current.px(72)) && position.x < int32(current.px(400)) {
 			return 2
 		}
 	case wmCommand:
@@ -361,10 +385,10 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 		return 1
 	case wmColor, wmEditColor:
 		gdi32.NewProc("SetTextColor").Call(wParam, colorText)
-		if lParam == current.readHint || lParam == current.locationInfo {
+		if lParam == current.readHint || lParam == current.locationInfo || lParam == current.spaceInfo {
 			gdi32.NewProc("SetTextColor").Call(wParam, colorMuted)
 		}
-		if id == wmEditColor || lParam == current.readOnly {
+		if id == wmEditColor || lParam == current.readOnly || lParam == current.pathText {
 			gdi32.NewProc("SetBkColor").Call(wParam, colorCard)
 			return current.editBrush
 		}
@@ -373,9 +397,11 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 	case wmProgress:
 		if current.busy {
 			current.percent = int(wParam)
-
-			phase := "Installing SkyTune and SkyTune Capture"
-			text := fmt.Sprintf("%d%% · %s", current.percent, phase)
+			format := words.Copying
+			if current.percent >= 96 {
+				format = words.Finishing
+			}
+			text := fmt.Sprintf(format, current.percent)
 			progress := utf16(text)
 			user32.NewProc("SetWindowTextW").Call(current.progressLabel, uintptr(unsafe.Pointer(progress)))
 			area := rect{28, 178, 592, 218}
@@ -398,7 +424,7 @@ func wndProc(hwnd uintptr, id uint32, wParam, lParam uintptr) uintptr {
 		}
 		current.render()
 		if completed.err != nil {
-			current.alert("Could not install SkyTune.\n\n" + completed.err.Error())
+			current.alert(words.InstallFailed + "\n\n" + completed.err.Error())
 		}
 		return 0
 	}
@@ -436,98 +462,224 @@ func (w *setupWindow) resize(height int) {
 	user32.NewProc("SetWindowPos").Call(w.hwnd, 0, uintptr(bounds.left), uintptr(top), w.px(620), uintptr(heightPx), 0x0014)
 }
 
+// Window heights in unscaled pixels.
+const (
+	fullHeight    = 740
+	compactHeight = 372
+	statusHeight  = 338
+)
+
 func (w *setupWindow) render() {
-	w.edit, w.readOnly, w.next, w.readHint = 0, 0, 0, 0
+	w.edit, w.readOnly, w.next, w.readHint, w.locationInfo, w.spaceInfo, w.pathText = 0, 0, 0, 0, 0, 0, 0
 	for _, control := range w.children {
 		destroy.Call(control)
 	}
 	w.children = nil
-	height := 740
-	if w.busy || w.page == pageComplete {
-		height = 338
+	choosing := !w.busy && w.page != pageComplete
+	if choosing {
+		installed, err := installstate.Read(w.location)
+		// The terms were accepted when this copy was installed, so updating it takes one click.
+		w.compact = err == nil && installed.Terms == release.Terms
+	}
+	height := statusHeight
+	if choosing && w.compact {
+		height = compactHeight
+	} else if choosing {
+		height = fullHeight
 	}
 	w.resize(height)
+	user32.NewProc("SetWindowTextW").Call(w.hwnd, uintptr(unsafe.Pointer(utf16(words.WindowTitle))))
 	user32.NewProc("InvalidateRect").Call(w.hwnd, 0, 1)
-	close := w.control("BUTTON", "Close setup", idClose, 552, 18, 38, 34, wsTabStop|bsOwnerDraw, 0, w.normal)
+	language := w.control("BUTTON", words.Name+" ▾", idLanguage, 400, 18, 144, 34, wsTabStop|bsOwnerDraw, 0, w.small)
+	close := w.control("BUTTON", words.CloseSetup, idClose, 552, 18, 38, 34, wsTabStop|bsOwnerDraw, 0, w.normal)
 	if w.busy {
+		user32.NewProc("EnableWindow").Call(language, 0)
 		user32.NewProc("EnableWindow").Call(close, 0)
 	}
-	title := "Install SkyTune"
+	title := words.Install
 	if w.busy {
-		title = "Installing SkyTune"
+		title = words.Installing
 		if w.updating {
-			title = "Updating SkyTune"
+			title = words.Updating
 		}
 	} else if w.page == pageComplete {
-		title = "SkyTune is installed"
+		title = words.Installed
 	}
-	w.heading = w.control("STATIC", title, 0, 28, 96, 564, 30, 0, 0, w.title)
+	w.heading = w.control("STATIC", title, 0, 28, 92, 564, 30, 0, 0, w.title)
 	if w.busy {
-		w.label("Setting up SkyTune for this Windows account.", 136, 36)
-		w.progressLabel = w.control("STATIC", "Installing SkyTune and SkyTune Capture…", 0, 28, 212, 564, 42, 0, 0, w.small)
+		w.label(words.Working, 130, 40)
+		w.progressLabel = w.control("STATIC", fmt.Sprintf(words.Copying, w.percent), 0, 28, 208, 564, 24, 0, 0, w.small)
 		return
 	}
 	if w.page == pageComplete {
 		w.percent = 100
-		w.label("SkyTune and SkyTune Capture are installed and ready for your games.", 136, 30)
-		detail := "Manage your installation in Windows Settings → Apps → Installed apps."
+		w.label(words.Ready, 130, 40)
+		detail := words.ManageHint
 		if w.result.previous != "" {
-			detail = "Previous version backed up beside this folder until the next update."
+			detail = words.BackupHint
 		}
-		if w.result.shortcut != "" {
-			detail = w.result.shortcut
+		if w.result.missingShortcut {
+			detail = words.ShortcutHint
 		}
-		w.control("STATIC", detail, 0, 28, 212, 564, 44, 0, 0, w.small)
-		w.button("Close", idCancel, 340, 272, 92)
-		w.next = w.button("Open SkyTune", idNext, 444, 272, 148)
+		w.control("STATIC", detail, 0, 28, 208, 564, 40, 0, 0, w.small)
+		w.footer(272, words.Close, words.Open)
 		user32.NewProc("SetFocus").Call(w.next)
 		return
 	}
-	w.label("Game benchmarks, NVIDIA profiles and MSFS graphics tools. SkyTune Capture is included. No extra renderer downloads are required.", 134, 44)
-	w.locationInfo = w.control("STATIC", "", 0, 28, 181, 564, 36, 0, 0, w.small)
-	w.readOnly = w.control("EDIT", strings.ReplaceAll(terms, "\n", "\r\n"), idAgreement, 42, 236, 538, 164,
-		wsTabStop|0x0800|0x0004|0x0040|0x00200000, 0, w.normal)
-	send.Call(w.readOnly, 0x00d3, 3, w.px(2)|(w.px(5)<<16))
-	syscall.NewLazyDLL("uxtheme.dll").NewProc("SetWindowTheme").Call(w.readOnly, uintptr(unsafe.Pointer(utf16("DarkMode_Explorer"))), 0)
-	comctl32.NewProc("SetWindowSubclass").Call(w.readOnly, termsProc, 1, w.hwnd)
-	w.readHint = w.control("STATIC", "Scroll to the end of the agreement to continue.", 0, 28, 430, 564, 22, 0, 0, w.small)
-	accept := w.checkbox("I have read and accept the SkyTune Terms of Use.", idTerms, 28, 458, 564)
-	if !w.scrolledTerms {
-		user32.NewProc("EnableWindow").Call(accept, 0)
+	pathLabel, pathTop := 570, 594
+	if w.compact {
+		pathLabel, pathTop = 202, 226
+		w.label(words.UpdateIntro, 126, 42)
+		w.locationInfo = w.control("STATIC", "", 0, 28, 172, 564, 22, 0, 0, w.small)
+	} else {
+		w.label(words.Intro, 126, 42)
+		w.locationInfo = w.control("STATIC", "", 0, 28, 174, 564, 22, 0, 0, w.small)
+		w.readOnly = w.control("EDIT", strings.ReplaceAll(words.Agreement(), "\n", "\r\n"), idAgreement, 42, 220, 538, 164,
+			wsTabStop|0x0800|0x0004|0x0040|0x00200000, 0, w.normal)
+		send.Call(w.readOnly, 0x00d3, 3, w.px(2)|(w.px(5)<<16))
+		syscall.NewLazyDLL("uxtheme.dll").NewProc("SetWindowTheme").Call(w.readOnly, uintptr(unsafe.Pointer(utf16("DarkMode_Explorer"))), 0)
+		comctl32.NewProc("SetWindowSubclass").Call(w.readOnly, termsProc, 1, w.hwnd)
+		w.readHint = w.control("STATIC", words.ScrollHint, 0, 28, 412, 564, 20, 0, 0, w.small)
+		accept := w.checkbox(words.Accept, idTerms, 28, 434, 564)
+		if !w.scrolledTerms {
+			user32.NewProc("EnableWindow").Call(accept, 0)
+		}
+		w.control("STATIC", words.Shortcuts, 0, 28, 480, 564, 20, 0, 0, w.small)
+		w.checkbox(words.Desktop, idDesktop, 28, 502, 564)
+		w.checkbox(words.StartMenu, idShortcut, 28, 532, 564)
 	}
-	w.control("STATIC", "SHORTCUTS", 0, 28, 510, 564, 20, 0, 0, w.small)
-	w.checkbox("Create a desktop shortcut", idDesktop, 28, 538, 564)
-	w.checkbox("Add SkyTune to the Start menu", idShortcut, 28, 572, 564)
-	w.control("STATIC", "Install location", 0, 28, 615, 564, 20, 0, 0, w.small)
-	w.edit = w.control("EDIT", w.location, idFolder, 38, 645, 434, 24, wsTabStop|esAutoHorz, 0, w.small)
-	w.button("Browse…", idBrowse, 488, 636, 104)
-	w.button("Cancel", idCancel, 340, 690, 92)
-	w.next = w.button("Install SkyTune", idNext, 444, 690, 148)
+	w.control("STATIC", words.Location, 0, 28, pathLabel, 564, 20, 0, 0, w.small)
+	pick := words.Browse
+	if w.compact {
+		pick = words.Change
+	}
+	pickLeft := 592 - w.pickWidth()
+	if w.compact {
+		w.pathText = w.control("STATIC", w.location, 0, 40, pathTop+11, pickLeft-62, 20, 0x8080, 0, w.small)
+	} else {
+		w.edit = w.control("EDIT", w.location, idFolder, 38, pathTop+9, pickLeft-58, 24, wsTabStop|esAutoHorz, 0, w.small)
+	}
+	w.button(pick, idBrowse, pickLeft, pathTop, 592-pickLeft)
+	w.spaceInfo = w.control("STATIC", "", 0, 28, pathTop+48, 564, 20, 0, 0, w.small)
+	w.footer(height-56, words.Cancel, words.Install, words.Update, words.Repair)
 	w.refreshTarget()
 	w.updateReadState()
-	user32.NewProc("SetFocus").Call(w.readOnly)
+	if w.compact {
+		user32.NewProc("SetFocus").Call(w.next)
+	} else {
+		user32.NewProc("SetFocus").Call(w.readOnly)
+	}
+}
+
+// buttonWidth fits the longest label a button can show, in unscaled pixels.
+func (w *setupWindow) buttonWidth(minimum int, labels ...string) int {
+	width := minimum
+	for _, label := range labels {
+		width = max(width, w.textWidth(w.normal, label)+36)
+	}
+	return width
+}
+
+func (w *setupWindow) pickWidth() int { return w.buttonWidth(104, words.Browse, words.Change) }
+
+// footer adds the bottom buttons. The main button starts with the first caption and fits all of them.
+func (w *setupWindow) footer(top int, cancel string, captions ...string) {
+	width := w.buttonWidth(148, captions...)
+	cancelWidth := w.buttonWidth(92, cancel)
+	w.button(cancel, idCancel, 592-width-12-cancelWidth, top, cancelWidth)
+	w.next = w.button(captions[0], idNext, 592-width, top, width)
 }
 
 func (w *setupWindow) refreshTarget() {
 	w.rememberLocation()
-	caption, detail := "Install SkyTune", "Windows x64 · Version "+release.Version+" · Created by Sierra Originals"
+	caption, detail := words.Install, fmt.Sprintf(words.VersionLine, release.Version)
 	if installed, err := installstate.Read(w.location); err == nil {
 		if installed.Version == release.Version {
-			caption = "Repair SkyTune"
-			detail = fmt.Sprintf("Version %s is already installed here. Setup will reinstall it and keep a backup.", installed.Version)
+			caption = words.Repair
+			detail = fmt.Sprintf(words.RepairLine, installed.Version)
 		} else {
-			caption = "Update SkyTune"
-			detail = fmt.Sprintf("Version %s found here. Setup keeps a copy before updating to %s.", installed.Version, release.Version)
+			caption = words.Update
+			detail = fmt.Sprintf(words.UpdateLine, installed.Version, release.Version)
 		}
 	}
 	setText := user32.NewProc("SetWindowTextW")
 	setText.Call(w.heading, uintptr(unsafe.Pointer(utf16(caption))))
 	setText.Call(w.next, uintptr(unsafe.Pointer(utf16(caption))))
 	setText.Call(w.locationInfo, uintptr(unsafe.Pointer(utf16(detail))))
+	setText.Call(w.spaceInfo, uintptr(unsafe.Pointer(utf16(spaceText(w.location)))))
+}
+
+// spaceText says how much the app takes and how much the chosen drive has left.
+func spaceText(location string) string {
+	drive, available, ok := freeSpace(location)
+	if !ok {
+		return ""
+	}
+	return fmt.Sprintf(words.Space, sizeText(packageSize()), sizeText(available), drive)
+}
+
+func sizeText(bytes uint64) string {
+	if bytes >= 1<<30 {
+		return fmt.Sprintf("%d GB", bytes>>30)
+	}
+	return fmt.Sprintf("%d MB", bytes>>20)
+}
+
+// useDarkMenus matches the language menu to the window. Windows has no documented call for this,
+// so setup looks the function up by number and keeps the light menu when it is missing.
+func useDarkMenus() {
+	if windows.RtlGetVersion().BuildNumber < 18362 {
+		return
+	}
+	theme, err := windows.LoadLibraryEx("uxtheme.dll", 0, windows.LOAD_LIBRARY_SEARCH_SYSTEM32)
+	if err != nil {
+		return
+	}
+	if setMode, err := windows.GetProcAddressByOrdinal(theme, 135); err == nil {
+		syscall.SyscallN(setMode, 2)
+	}
+}
+
+// pickLanguage opens the language menu under its button.
+func (w *setupWindow) pickLanguage() {
+	menu, _, _ := user32.NewProc("CreatePopupMenu").Call()
+	if menu == 0 {
+		return
+	}
+	defer user32.NewProc("DestroyMenu").Call(menu)
+	for index, language := range lang.All {
+		flags := uintptr(0)
+		if language == words {
+			flags = 0x0008
+		}
+		user32.NewProc("AppendMenuW").Call(menu, flags, uintptr(index+1), uintptr(unsafe.Pointer(utf16(language.Name))))
+	}
+	control, _, _ := user32.NewProc("GetDlgItem").Call(w.hwnd, idLanguage)
+	var bounds rect
+	user32.NewProc("GetWindowRect").Call(control, uintptr(unsafe.Pointer(&bounds)))
+	chosen, _, _ := user32.NewProc("TrackPopupMenuEx").Call(menu, 0x0108, uintptr(bounds.right), uintptr(bounds.bottom+4), w.hwnd, 0)
+	if chosen >= 1 && int(chosen) <= len(lang.All) {
+		w.setLanguage(lang.All[chosen-1])
+	}
+}
+
+func (w *setupWindow) setLanguage(language *lang.Strings) {
+	if language == words {
+		return
+	}
+	if w.edit != 0 {
+		w.rememberLocation()
+	}
+	useLanguage(language)
+	// The agreement is now shown in another language, so it needs reading and accepting again.
+	w.scrolledTerms, w.acceptedTerms = false, false
+	w.render()
+	control, _, _ := user32.NewProc("GetDlgItem").Call(w.hwnd, idLanguage)
+	user32.NewProc("SetFocus").Call(control)
 }
 
 func (w *setupWindow) alert(text string) {
-	box.Call(w.hwnd, uintptr(unsafe.Pointer(utf16(text))), uintptr(unsafe.Pointer(utf16("SkyTune Setup"))), 0x10)
+	box.Call(w.hwnd, uintptr(unsafe.Pointer(utf16(text))), uintptr(unsafe.Pointer(utf16(words.WindowTitle))), 0x10)
 }
 
 func (w *setupWindow) command(id int) {
@@ -539,11 +691,13 @@ func (w *setupWindow) command(id int) {
 		destroy.Call(w.hwnd)
 	case idBrowse:
 		if chosen := w.browse(); chosen != "" {
-			user32.NewProc("SetWindowTextW").Call(w.edit, uintptr(unsafe.Pointer(utf16(chosen))))
-			w.refreshTarget()
+			w.location = chosen
+			w.render()
 		}
 	case idNext:
 		w.advance()
+	case idLanguage:
+		w.pickLanguage()
 	case idTerms, idShortcut, idDesktop:
 		w.toggle(id)
 	}
@@ -599,7 +753,7 @@ func (w *setupWindow) updateReadState() {
 		w.scrolledTerms = true
 	}
 	if w.scrolledTerms {
-		user32.NewProc("SetWindowTextW").Call(w.readHint, uintptr(unsafe.Pointer(utf16("Accept the terms to enable installation."))))
+		user32.NewProc("SetWindowTextW").Call(w.readHint, uintptr(unsafe.Pointer(utf16(words.AcceptHint))))
 		control, _, _ := user32.NewProc("GetDlgItem").Call(w.hwnd, idTerms)
 		user32.NewProc("EnableWindow").Call(control, 1)
 	}
@@ -611,6 +765,9 @@ func (w *setupWindow) updateReadState() {
 }
 
 func (w *setupWindow) rememberLocation() {
+	if w.edit == 0 {
+		return
+	}
 	var buffer [32768]uint16
 	user32.NewProc("GetWindowTextW").Call(w.edit, uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)))
 	w.location = strings.TrimSpace(syscall.UTF16ToString(buffer[:]))
@@ -621,14 +778,14 @@ func (w *setupWindow) advance() {
 		process := exec.Command(w.result.executable)
 		process.Dir = filepath.Dir(w.result.executable)
 		if err := process.Start(); err != nil {
-			w.alert("Could not open SkyTune.\n\n" + err.Error())
+			w.alert(words.OpenFailed + "\n\n" + err.Error())
 			return
 		}
 		_ = process.Process.Release()
 		destroy.Call(w.hwnd)
 		return
 	}
-	if !w.scrolledTerms || !w.acceptedTerms {
+	if !w.compact && (!w.scrolledTerms || !w.acceptedTerms) {
 		return
 	}
 	w.rememberLocation()
@@ -651,22 +808,23 @@ func (w *setupWindow) advance() {
 	w.location, w.busy, w.percent = folder, true, 0
 	_, existing := installstate.Read(folder)
 	w.updating = existing == nil
-	shortcut, desktop, hwnd := w.createShortcut, w.desktopShortcut, w.hwnd
+	// An update keeps the shortcuts the user already has.
+	shortcut, desktop, hwnd := w.createShortcut && !w.compact, w.desktopShortcut && !w.compact, w.hwnd
 	go func() {
-		var shortcutWarning string
+		missingShortcut := false
 		register := func(target string, manifest installstate.Manifest) error {
 			if err := installstate.Register(target, manifest); err != nil {
 				return err
 			}
 			if shortcut || desktop {
 				if err := createShortcuts(filepath.Join(target, "SkyTune.exe"), shortcut, desktop); err != nil {
-					shortcutWarning = "A requested shortcut could not be created. Open SkyTune.exe from the folder above."
+					missingShortcut = true
 				}
 			}
 			return nil
 		}
 		result, err := install(packageZIP, folder, func(percent int) { post.Call(hwnd, wmProgress, uintptr(percent), 0) }, register)
-		result.shortcut = shortcutWarning
+		result.missingShortcut = missingShortcut
 		w.done <- completion{result, err}
 		post.Call(hwnd, wmComplete, 0, 0)
 	}()
@@ -675,7 +833,7 @@ func (w *setupWindow) advance() {
 
 func (w *setupWindow) browse() string {
 	var display [260]uint16
-	info := browseInfo{owner: w.hwnd, display: &display[0], title: utf16("Choose the SkyTune installation folder"), flags: 0x0041}
+	info := browseInfo{owner: w.hwnd, display: &display[0], title: utf16(words.ChooseFolder), flags: 0x0041}
 	node, _, _ := shell32.NewProc("SHBrowseForFolderW").Call(uintptr(unsafe.Pointer(&info)))
 	if node == 0 {
 		return ""
