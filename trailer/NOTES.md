@@ -58,6 +58,12 @@ The SkyTune tune is five notes, C F A G C. It rises, dips once, then ends an oct
 
 Edit with the WAV files. The MP3s are for sharing.
 
+## YouTube
+
+The trailer is on the Sierra Originals channel at https://youtu.be/nOKMHJpud8Q. The upload is a 9 MB AV1 copy of the master.
+
+`skytune-thumbnail.jpg` is the custom thumbnail. To change it, edit `src/thumbnail.html` and screenshot it in Chrome at 1920 × 1080.
+
 ## Rebuild
 
 Install Python with numpy and Pillow, FFmpeg, Node and Chrome. Then run these from `trailer/src`.

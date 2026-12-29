@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}body{width:1920px;height:1080px;overflow:hidden;position:relative;background:#06101f;color:#fff}
+.bg{position:absolute;width:2350px;left:300px;top:-190px;filter:grayscale(1) contrast(1.25) brightness(1.08)}
+.tint{position:absolute;inset:0;background:#1d6f9c;mix-blend-mode:soft-light}
+.sh{position:absolute;inset:0;background:linear-gradient(90deg,#040c1a 17%,#040c1aeb 34%,#040c1a66 56%,#040c1a00 70%),linear-gradient(0deg,#040c1ad9,#040c1a00 38%)}
+h1{position:absolute;left:84px;top:238px;font:700 236px/.9 Bahnschrift,"Segoe UI";font-stretch:80%;text-transform:uppercase;letter-spacing:-.01em}
+h1 b{color:#5cd5ea;font-weight:700}
+.lock{position:absolute;left:88px;top:70px;display:flex;align-items:center;gap:24px;font:600 76px/1 Bahnschrift}
+.lock img{width:88px;border-radius:19px}
+svg{position:absolute;left:0;top:0}
+</style><img class="bg" src="thumb-bg.jpg"><div class="tint"></div><div class="sh"></div>
+<svg width="1920" height="1080"><path id="p" fill="none" stroke="#5cd5ea" stroke-width="14" stroke-linejoin="round"/></svg>
+<div class="lock"><img src="logo.png">SkyTune</div><h1>Why the<br><b>stutters?</b></h1>
+<script>const y0=950,s=[[420,120],[700,75],[960,165],[1230,100]];let d='';for(let x=-10;x<1500;x+=5){let y=y0+4*Math.sin(x/9);for(const[c,h]of s)y-=h*Math.exp(-(((x-c)/17)**2));d+=(d?'L':'M')+x+' '+y}p.setAttribute('d',d)</script>
