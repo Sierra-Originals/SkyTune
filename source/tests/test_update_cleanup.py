@@ -1,11 +1,13 @@
 import os, sys, shutil, tempfile, unittest, datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
+from unittest.mock import patch
 import msfs_tweaker as m
 S24 = os.path.join(os.path.dirname(__file__), "sample_UserCfg_2024.opt")
 
 class UpdateCleanup(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp()
+        self.d = tempfile.mkdtemp(); self.enterContext(patch.dict(os.environ)); isolate(self.d)
         self.env = {"APPDATA": os.path.join(self.d, "Roaming"), "LOCALAPPDATA": os.path.join(self.d, "Local")}
         self.sim = os.path.join(self.env["APPDATA"], "Microsoft Flight Simulator 2024"); os.makedirs(self.sim)
         self.pkg = os.path.join(self.d, "D", "MSFS Packages")                     # "other drive" packages path

@@ -1,6 +1,7 @@
 """v1.6.0: since-last-write drift. The sim can change UserCfg after SkyTune writes. SkyTune shows that and can leave those settings out of the next write."""
 import os, sys, json, shutil, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
 import msfs_tweaker as m
 HERE = os.path.dirname(os.path.abspath(__file__))
 S24 = os.path.join(HERE, "sample_UserCfg_2024.opt")
@@ -17,7 +18,7 @@ def can_display():
 class Drift(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(); self.old = dict(os.environ)
-        os.environ["HOME"] = self.d; os.environ.pop("APPDATA", None); os.environ.pop("LOCALAPPDATA", None)
+        isolate(self.d)
         self.cfg = os.path.join(self.d, "UserCfg.opt"); shutil.copy(S24, self.cfg)
     def tearDown(self):
         os.environ.clear(); os.environ.update(self.old); shutil.rmtree(self.d, ignore_errors=True)
@@ -60,11 +61,8 @@ class Drift(unittest.TestCase):
 class DriftGUI(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(); self.old = dict(os.environ)
-        fs = os.path.join(self.home, ".steam", "steam", "steamapps", "compatdata", "2537590", "pfx", "drive_c",
-                          "users", "steamuser", "AppData", "Roaming", "Microsoft Flight Simulator 2024")
+        fs = isolate(self.home)
         os.makedirs(fs); self.cfg = os.path.join(fs, "UserCfg.opt"); shutil.copy(S24, self.cfg)
-        os.environ["HOME"] = self.home; os.environ.pop("APPDATA", None); os.environ.pop("LOCALAPPDATA", None)
-        os.environ["XDG_CONFIG_HOME"] = os.path.join(self.home, ".config")
         cfg = m.UserCfg.load(self.cfg)
         cfg.set("Graphics/VolumetricClouds/Quality", "1"); cfg.save(self.cfg)
         snap = m.file_snapshot(m.UserCfg.load(self.cfg))

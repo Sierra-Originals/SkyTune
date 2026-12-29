@@ -1,6 +1,7 @@
 """v1.7.0: EasyjetSimPilot's MSFS 2024 SU7 settings as built-in presets. Only verified UserCfg keys."""
 import os, sys, shutil, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
 import msfs_tweaker as m
 HERE = os.path.dirname(os.path.abspath(__file__))
 S24 = os.path.join(HERE, "sample_UserCfg_2024.opt")
@@ -97,12 +98,8 @@ def can_display():
 class CreatorGUI(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(); self.old = dict(os.environ)
-        fs = os.path.join(self.home, ".steam", "steam", "steamapps", "compatdata", "2537590", "pfx", "drive_c",
-                          "users", "steamuser", "AppData", "Roaming", "Microsoft Flight Simulator 2024")
+        fs = isolate(self.home)
         os.makedirs(fs); self.cfg = os.path.join(fs, "UserCfg.opt"); shutil.copy(S24, self.cfg)
-        os.environ["HOME"] = self.home; os.environ.pop("LOCALAPPDATA", None)
-        os.environ["APPDATA"] = os.path.join(self.home, "AppData", "Roaming")
-        os.environ["XDG_CONFIG_HOME"] = os.path.join(self.home, ".config")
         import tkinter.messagebox
         m.messagebox = tkinter.messagebox
         self.saved = (m.sim_running, m.messagebox.showinfo, m.messagebox.askyesno, m.messagebox.showerror, m.messagebox.showwarning)

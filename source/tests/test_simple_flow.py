@@ -2,6 +2,7 @@
 the one-line result, and preferences remembered between runs."""
 import os, sys, json, shutil, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def can_display():
@@ -15,12 +16,9 @@ def can_display():
 class SimpleFlow(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(); self.old = dict(os.environ)
-        fs = os.path.join(self.home, ".steam", "steam", "steamapps", "compatdata", "2537590", "pfx", "drive_c",
-                          "users", "steamuser", "AppData", "Roaming", "Microsoft Flight Simulator 2024")
+        fs = isolate(self.home)
         os.makedirs(fs); self.cfg = os.path.join(fs, "UserCfg.opt")
         shutil.copy(os.path.join(HERE, "sample_UserCfg_2024.opt"), self.cfg)
-        os.environ["HOME"] = self.home; os.environ.pop("APPDATA", None); os.environ.pop("LOCALAPPDATA", None)
-        os.environ["XDG_CONFIG_HOME"] = os.path.join(self.home, ".config")
         import msfs_tweaker as m; self.m = m
         import tkinter.messagebox; m.messagebox = tkinter.messagebox
         self.saved = (m.sim_running, m.messagebox.showinfo, m.messagebox.askyesno, m.messagebox.showerror, m.messagebox.showwarning)
@@ -102,7 +100,7 @@ class SimpleFlow(unittest.TestCase):
             tr = next(c for c in cbs if c.get() == "SkyTune decides"); tr.set("Off"); tr.event_generate("<<ComboboxSelected>>")
             self.find(root, "Smooth & steady").invoke()
         self.run_gui([change])
-        st = json.load(open(os.path.join(self.home, "SkyTune", "state.json")))["prefs"]
+        st = json.load(open(self.m.app_state_path()))["prefs"]
         self.assertEqual((st["traffic"], st["goal"], st["prefs_open"]), ("Off", "Smooth & steady", True))
         def check(root):
             cbs = [w.get() for w in self.widgets(root) if w.winfo_class() == "TCombobox" and w.winfo_ismapped()]

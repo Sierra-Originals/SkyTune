@@ -1,6 +1,8 @@
 """v1.4.0: saved graphics profiles, before/after review notes, and restore that checks the file came back."""
 import os, sys, json, shutil, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
+from unittest.mock import patch
 import msfs_tweaker as m
 HERE = os.path.dirname(os.path.abspath(__file__))
 S24 = os.path.join(HERE, "sample_UserCfg_2024.opt")
@@ -88,7 +90,7 @@ class Profiles(unittest.TestCase):
 
 class ReviewAndRestore(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp()
+        self.d = tempfile.mkdtemp(); self.enterContext(patch.dict(os.environ)); isolate(self.d)
         self.p = os.path.join(self.d, "Microsoft Flight Simulator 2024", "UserCfg.opt")
         os.makedirs(os.path.dirname(self.p)); shutil.copy(S24, self.p)
     def tearDown(self): shutil.rmtree(self.d, ignore_errors=True)
@@ -155,12 +157,8 @@ class ProfilesGUI(unittest.TestCase):
     """Drives the real window: save a profile, refuse the write, then confirm it, then read the backup note."""
     def setUp(self):
         self.home = tempfile.mkdtemp(); self.old = dict(os.environ)
-        fs = os.path.join(self.home, ".steam", "steam", "steamapps", "compatdata", "2537590", "pfx", "drive_c",
-                          "users", "steamuser", "AppData", "Roaming", "Microsoft Flight Simulator 2024")
+        fs = isolate(self.home)
         os.makedirs(fs); self.cfg = os.path.join(fs, "UserCfg.opt"); shutil.copy(S24, self.cfg)
-        os.environ["HOME"] = self.home; os.environ.pop("LOCALAPPDATA", None)
-        os.environ["APPDATA"] = os.path.join(self.home, "AppData", "Roaming")
-        os.environ["XDG_CONFIG_HOME"] = os.path.join(self.home, ".config")
         import tkinter.messagebox; m.messagebox = tkinter.messagebox
         self.saved = (m.sim_running, m.messagebox.showinfo, m.messagebox.askyesno, m.messagebox.showerror, m.messagebox.showwarning)
         m.sim_running = lambda: False
@@ -218,10 +216,10 @@ class ProfilesGUI(unittest.TestCase):
             self.find(d, "Save").invoke()
             seen["dialog"] = d
         def saved(root):
-            files = os.listdir(os.path.join(self.home, "SkyTune", "profiles"))
+            files = os.listdir(m.profiles_dir())
             self.assertTrue(any(f.endswith(".json") for f in files), files)
             self.assertEqual(open(self.cfg, "rb").read(), original)
-            blob = open(os.path.join(self.home, "SkyTune", "profiles", files[0]), encoding="utf-8").read()
+            blob = open(os.path.join(m.profiles_dir(), files[0]), encoding="utf-8").read()
             self.assertNotIn(self.home, blob); self.assertNotIn("api_key", blob)
             self.find(seen["dialog"], "Use").invoke()
         def ready(root):

@@ -2,6 +2,7 @@
 the AI guide, and the polish pass (step bar, sim-running banner, change summary, cache total, short banner)."""
 import os, sys, json, shutil, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from isolated_home import isolate
 import msfs_tweaker as m
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -147,12 +148,9 @@ class GUI(unittest.TestCase):
     """Drives the real window in-process (same approach as test_simple_flow)."""
     def setUp(self):
         self.home = tempfile.mkdtemp(); self.old = dict(os.environ)
-        fs = os.path.join(self.home, ".steam", "steam", "steamapps", "compatdata", "2537590", "pfx", "drive_c",
-                          "users", "steamuser", "AppData", "Roaming", "Microsoft Flight Simulator 2024")
+        fs = isolate(self.home)
         os.makedirs(fs); self.cfg = os.path.join(fs, "UserCfg.opt")
         shutil.copy(os.path.join(HERE, "sample_UserCfg_2024.opt"), self.cfg)
-        os.environ["HOME"] = self.home; os.environ.pop("APPDATA", None); os.environ.pop("LOCALAPPDATA", None)
-        os.environ["XDG_CONFIG_HOME"] = os.path.join(self.home, ".config")
         import tkinter.messagebox; m.messagebox = tkinter.messagebox
         self.saved = (m.sim_running, m.messagebox.showinfo, m.messagebox.askyesno, m.messagebox.showerror, m.messagebox.showwarning)
         self.sim = False; m.sim_running = lambda: self.sim

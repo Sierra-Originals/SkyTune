@@ -153,6 +153,64 @@ class LockedPrefs(unittest.TestCase):
         d = m.assistant_diagnose("stutters at busy airports", PROFILES["mid"], HEAVY, locked=("aa", "fg"))
         self.assertIn("traffic_down", [f["id"] for f in d["fixes"]])
 
+class SuggestionsFitThePC(unittest.TestCase):
+    """The advice must match the user's own settings and suit how fast the PC is."""
+    TEXTURES, TERRAIN, PLANES = "Graphics/Texture/Quality", "Graphics/Terrain/LoDFactor", "Graphics/Traffic/AircraftTrafficQuantity"
+    OLDER = dict(gpu="NVIDIA GeForce GTX 1660 SUPER", vram_gb=6.0, cpu="AMD Ryzen 5 2600", cores=6, ram_gb=16, width=1920, height=1080)
+    MIDDLE = dict(gpu="NVIDIA GeForce RTX 3070 Ti", vram_gb=8.0, cpu="AMD Ryzen 7 8700F", cores=8, ram_gb=32, width=2560, height=1440)
+    FAST = dict(gpu="NVIDIA GeForce RTX 5080", vram_gb=16.0, cpu="AMD Ryzen 7 9800X3D", cores=8, ram_gb=64, width=3840, height=2160)
+
+    def fixes(self, hw, problem, where="airport", text="", **values):
+        settings = dict(HEAVY, **{getattr(self, name): value for name, value in values.items()})
+        d = m.assistant_diagnose(text, hw, settings, ctx={"where": where}, locked=("aa", "fg"), selected=[problem])
+        return {f["id"]: f for f in d["fixes"]}
+
+    def test_texture_reason_names_the_setting_in_use(self):
+        high = self.fixes(self.OLDER, "crash", TEXTURES=1)["textures_fit"]
+        self.assertTrue(high["why"].startswith("High textures"), high["why"])
+        ultra = self.fixes(self.MIDDLE, "crash", TEXTURES=0)["textures_fit"]
+        self.assertTrue(ultra["why"].startswith("Ultra textures"), ultra["why"])
+
+    def test_textures_are_only_lowered_when_video_memory_is_too_small(self):
+        for vram, width, height, textures, target in (
+                (16.0, 3840, 2160, 0, None), (15.9, 3840, 2160, 0, None),      # some 16 GB cards report 15.9
+                (12.0, 3840, 2160, 0, 1), (12.0, 2560, 1440, 0, None),         # the same card can suit one screen and not another
+                (10.0, 2560, 1440, 0, 1), (10.0, 1920, 1080, 0, None),
+                (8.0, 1920, 1080, 0, 1), (8.0, 3840, 2160, 1, None), (6.0, 1920, 1080, 1, 2), (6.0, 1920, 1080, 0, 2),
+                (0, 1920, 1080, 0, None)):                                     # video memory not detected
+            with self.subTest(vram=vram, width=width, textures=textures):
+                fix = self.fixes(dict(self.FAST, vram_gb=vram, width=width, height=height), "crash", TEXTURES=textures).get("textures_fit")
+                self.assertEqual(fix and fix["changes"], None if target is None else {self.TEXTURES: target})
+
+    def test_fast_pc_lowers_terrain_distance_one_step_at_a_time(self):
+        for before, after in ((4.0, 3.0), (3.0, 2.0), (2.0, 1.5), (1.5, 1.0), (1.25, 1.0)):
+            with self.subTest(before=before):
+                self.assertEqual(self.fixes(self.FAST, "stutter", TERRAIN=before)["lower_tlod"]["changes"], {self.TERRAIN: after})
+        self.assertNotIn("lower_tlod", self.fixes(self.FAST, "stutter", TERRAIN=1.0))
+
+    def test_fast_pc_lowers_traffic_one_level_at_a_time(self):
+        keys = [path for path, _, _ in m.TRAFFIC_CATS[:4]]
+        self.assertEqual(self.fixes(self.FAST, "stutter")["traffic_down"]["changes"], dict.fromkeys(keys, 2))
+        mixed = self.fixes(self.FAST, "stutter", PLANES=1)["traffic_down"]["changes"]
+        self.assertEqual(mixed, dict(dict.fromkeys(keys, 2), **{self.PLANES: 0}))
+
+    def test_slower_pcs_keep_the_full_step(self):
+        slow_processor = dict(self.FAST, cpu="AMD Ryzen 5 2600")
+        slow_card = dict(self.FAST, gpu="NVIDIA GeForce GTX 1660 SUPER", vram_gb=6.0)
+        for hw in (self.OLDER, self.MIDDLE, slow_processor, slow_card):
+            with self.subTest(gpu=hw["gpu"], cpu=hw["cpu"]):
+                fixes = self.fixes(hw, "stutter")
+                self.assertEqual(fixes["lower_tlod"]["changes"], {self.TERRAIN: 1.0})
+                self.assertEqual(set(fixes["traffic_down"]["changes"].values()), {0})
+
+    def test_airport_traffic_is_not_suggested_for_cruise(self):
+        for hw in (self.OLDER, self.MIDDLE, self.FAST):
+            for problem in ("stutter", "low_fps"):
+                with self.subTest(gpu=hw["gpu"], problem=problem):
+                    self.assertNotIn("traffic_down", self.fixes(hw, problem, "cruise"))
+                    self.assertIn("traffic_down", self.fixes(hw, problem, "airport"))
+        self.assertIn("traffic_down", self.fixes(self.FAST, "stutter", "cruise", "AI traffic makes it stutter"))   # the user asked
+
 class Feedback(unittest.TestCase):
     def setUp(self):
         self.d = m.assistant_diagnose("stutters at busy airports", PROFILES["oldcpu"], HEAVY); self.s = m.FixSession(self.d)

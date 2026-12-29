@@ -3106,11 +3106,20 @@ def _fix(fid, title, why, impact, cost, targets, problems, changes=None, tool=No
     return {"id": fid, "title": title, "why": why, "impact": impact, "cost": cost, "targets": targets,
             "problems": problems, "changes": changes or {}, "tool": tool, "pref": pref}
 
+def texture_vram_need(quality, pixels):
+    """Video memory (GB) a texture setting needs on a screen with this many pixels (0 = Ultra, 1 = High).
+    The screen sizes are the ones recommend() uses. An unknown screen counts as a small one."""
+    if quality >= 2: return 0
+    if quality >= 1: return 8
+    return 16 if pixels >= 3840 * 2160 * 0.9 else 12 if pixels > 1920 * 1200 else 10
+
 def candidate_fixes(problems, ctx, hw, cur, locked=("aa", "fg", "traffic"), asked=()):
     """All fixes that would actually change something (or run a tool). Locked user preferences are left
     alone unless the user asked about them."""
     hw = hw or {}; vram = hw.get("vram_gb") or 0; F = []
     ct = cpu_tier(hw.get("cpu")) if hw.get("cpu") else None
+    # a strong processor and graphics card: go down one step at a time, not straight to the lightest value
+    fast = ct is not None and ct >= 3 and gpu_tier(hw.get("gpu"), vram)[0] >= 3
     gpu_measured = ((ctx or {}).get("overlay") or {}).get("limited") == "GPU"   # the sim itself says GPU-bound
     def lower(p, target):
         v = cur.get(p); return {p: target} if isinstance(v, (int, float)) and v > target else {}
@@ -3125,16 +3134,22 @@ def candidate_fixes(problems, ctx, hw, cur, locked=("aa", "fg", "traffic"), aske
     olod_t = 0.8 if (ct is not None and ct <= 1) else 1.0
     F.append(_fix("lower_olod", "Lower object distance", "Fewer buildings and objects to simulate far away – the biggest processor saver.",
                   "High", "Objects appear a little later", ("CPU",), ("stutter", "low_fps"), lower("Graphics/ObjectsLoD/LoDFactor", olod_t)))
+    tlod = _num(cur.get("Graphics/Terrain/LoDFactor"), 0)
+    tlod_t = next((step for step in (3.0, 2.0, 1.5) if tlod > step), 1.0) if fast else 1.0
     F.append(_fix("lower_tlod", "Lower terrain distance", "Less terrain detail far away – helps both processor and graphics card.",
-                  "Med", "Distant hills less detailed", ("CPU", "GPU"), ("stutter", "low_fps"), lower("Graphics/Terrain/LoDFactor", 1.0)))
+                  "Med", "Distant hills less detailed", ("CPU", "GPU"), ("stutter", "low_fps"), lower("Graphics/Terrain/LoDFactor", tlod_t)))
     F.append(_fix("glass_cockpit", "Slower glass-cockpit refresh", "Cockpit screens update a bit less often – frees processor time in airliners.",
                   "Low", "Cockpit screens slightly less smooth", ("CPU",), ("stutter", "low_fps"), lower("Graphics/GlassCockpitsRefreshRate/Quality", 1)))
     F.append(_fix("fps_cap", "Cap the frame rate", "A steady 30 FPS feels smoother than jumping between 25 and 50.",
                   "Med", "No more than 30 FPS", ("CPU",), ("stutter",),
                   {"Video/FrameLimiter": 30} if cur.get("Video/FrameLimiter") in (0, 0.0) else {}))
-    tex_t = 1 if vram >= 8 else 2
-    F.append(_fix("textures_fit", "Textures that fit your video memory", "Ultra textures overflow the graphics card's memory, which causes stutters and crashes.",
-                  "High", "Slightly softer up close", ("VRAM",), ("stutter", "crash", "popin", "spawn"), better_tex_than(tex_t)))
+    card_gb = round(vram)   # some cards report a little less than their size, such as 15.9 GB
+    tex = _num(cur.get("Graphics/Texture/Quality"), 2)
+    tex_short = card_gb and card_gb < texture_vram_need(tex, (hw.get("width") or 0) * (hw.get("height") or 0))
+    F.append(_fix("textures_fit", "Textures that fit your video memory",
+                  "%s textures overflow the graphics card's memory, which causes stutters and crashes." % ("Ultra" if tex < 1 else "High"),
+                  "High", "Slightly softer up close", ("VRAM",), ("stutter", "crash", "popin", "spawn"),
+                  better_tex_than(1 if card_gb >= 8 else 2) if tex_short else {}))
     # load-in dip: keep off-screen pre-caching sensible (more = more to load and more memory) and TLOD within video memory
     pc_t = 2 if (not vram or vram >= 8) else 1; pc = cur.get("Graphics/OffscreenTerrainPreCaching/Quality")
     F.append(_fix("precache_sensible", "Sensible terrain pre-loading", "Pre-loads terrain around you at a level your video memory handles, so loading in settles faster.",
@@ -3173,9 +3188,9 @@ def candidate_fixes(problems, ctx, hw, cur, locked=("aa", "fg", "traffic"), aske
                   "Low", "None", ("GPU",), ("blurry",), shp))
     # ---- locked preferences: only when the user asked about them
     allow = lambda k: (k not in locked) or (k in asked)
-    if allow("traffic"):
+    if allow("traffic") and ((ctx or {}).get("where") != "cruise" or "traffic" in asked):   # airport traffic doesn't matter in cruise
         tr = {}
-        for p, _, _ in TRAFFIC_CATS[:4]: tr.update(lower(p, 0))
+        for p, _, _ in TRAFFIC_CATS[:4]: tr.update(lower(p, max(0, int(_num(cur.get(p), 0)) - 1) if fast else 0))
         F.append(_fix("traffic_down", "Less AI traffic and people", "AI planes, ground vehicles and people are the biggest processor cost at busy airports.",
                       "High", "Quieter airports", ("CPU",), ("stutter", "low_fps"), tr, pref="traffic"))
     if allow("aa"):
